@@ -36,6 +36,8 @@ Words **MUST**, **MUST NOT**, **SHOULD**, and **MAY** are used in the convention
 
 The complete repository was inspected before writing these standards.
 
+> **Scaffolding note (Model 01.2):** The repository now also contains the empty monorepo skeleton, root `.env.example`, `.gitignore`, and [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md). The findings below record the pre-scaffold baseline; no application code, dependency, runtime configuration, migration, or test exists yet.
+
 ### 1.1 Findings
 
 | Area | Finding |
