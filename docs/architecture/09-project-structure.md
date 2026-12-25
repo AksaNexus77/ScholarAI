@@ -1,6 +1,6 @@
 # 09 — Project Structure
 
-> **Status:** Phase 1 architecture baseline — draft for approval. This describes the **planned** repository layout; Phase 1 creates only documentation, so no application code, configuration, or migrations exist yet.
+> **Status:** Phase 1 architecture baseline — draft for approval. This describes the **planned** repository layout; Model 01.2 has created only an empty scaffold of these paths plus `.env.example`, `.gitignore`, and `docs/development/PROJECT_STRUCTURE.md` (no application code, runtime configuration, or migrations yet).
 > **Primary reference:** PDF §3 (modular monolith layout), §4 (agents), §7 (extension), §9 (API/contracts), §10/§13 (tests, scripts, infrastructure).
 
 ## 1. Repository shape
@@ -11,6 +11,7 @@ One **monorepo** holds the web app, backend monolith (API + workers + scheduler 
 scholarai/
 ├── README.md
 ├── .env.example
+├── .gitignore
 ├── docker-compose.yml
 ├── pyproject.toml                      # Python project, tooling, pytest/lint/type config (proposed location)
 ├── apps/
@@ -76,12 +77,16 @@ scholarai/
 │   └── ai_cases/                       # recorded LLM outputs, fixed AI workflow cases
 ├── docs/
 │   ├── architecture/                   # this Phase 1 baseline (01–12) + README index
+│   ├── development/                    # development standards and project structure guide
 │   ├── reference/                      # source PDF baseline
 │   ├── adr/                            # per-decision ADR files added as decisions are accepted (proposed)
+│   ├── api/                            # API implementation guides, error catalogue, contract notes
+│   ├── security/                       # security/privacy implementation guides and checklists
 │   ├── runbooks/                       # deploy, restore, incident, revocation, rotation (later phases)
 │   └── design/                         # UI/UX and detailed design notes (later phases)
 └── .github/
-    └── workflows/                      # CI/CD pipelines (proposed; GitHub Actions per PDF)
+    ├── workflows/                      # CI/CD pipelines (proposed; GitHub Actions per PDF)
+    └── ISSUE_TEMPLATE/                 # issue templates (placeholder added in Model 01.2)
 ```
 
 > Exact config file placement (e.g., `pyproject.toml` at root vs `apps/api/`) is an implementation detail to settle in Phase 2; the boundaries above are the architecture contract.
@@ -267,6 +272,6 @@ apps/chrome-extension/
 
 ## 10. Current repository status (Phase 1)
 
-- **Exists in Phase 1 workspace/repo:** documentation only — `README.md` (repository brief) plus `docs/architecture/*` and `docs/reference/Scholarship Platform Architecture and Technical Design.pdf`.
-- **Does not exist yet (by design):** all code paths above, configs, `docker-compose.yml`, `.env.example`, migrations, contracts, tests, CI workflows, scripts, infrastructure manifests.
-- Phase 2 begins only after approval, scaffolding the monorepo and Phase 1 foundation checks described in [10 — Development roadmap](10-development-roadmap.md).
+- **Exists in the repository:** documentation — `README.md`, `docs/architecture/*`, `docs/development/DEVELOPMENT_STANDARDS.md`, `docs/development/PROJECT_STRUCTURE.md`, `docs/reference/Scholarship Platform Architecture and Technical Design.pdf` — plus the Model 01.2 empty directory scaffold (tracked with `.gitkeep`), root `.env.example`, and `.gitignore`.
+- **Still not implemented (by design):** all application code, dependency/toolchain manifests, Docker Compose/Dockerfiles/proxy configuration, runtime configuration, database migrations, shared contracts, tests, scripts, infrastructure manifests, and CI workflows. See [docs/development/PROJECT_STRUCTURE.md](../development/PROJECT_STRUCTURE.md) for the scaffold and planned locations.
+- **Remaining Phase 1B / approval:** after baseline approval, continue foundation bootstrap (toolchain, Compose, CI, contracts, fake-portal prototype) per [10 — Development roadmap](10-development-roadmap.md); Phase 2 begins only after the Phase 1B demo and explicit owner go-ahead.

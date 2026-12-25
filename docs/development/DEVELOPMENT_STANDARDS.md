@@ -24,7 +24,7 @@ Words **MUST**, **MUST NOT**, **SHOULD**, and **MAY** are used in the convention
 10. [Logging standards](#10-logging-standards)
 11. [Environment-variable standards](#11-environment-variable-standards)
 12. [Testing standards](#12-testing-standards)
-13. [Git branch naming conventions](#13-git-branch-naming-conventions)
+13. [GitHub issue and branch workflow](#13-github-issue-and-branch-workflow)
 14. [Commit message conventions](#14-commit-message-conventions)
 15. [Pull request standards](#15-pull-request-standards)
 16. [Code review checklist](#16-code-review-checklist)
@@ -35,6 +35,8 @@ Words **MUST**, **MUST NOT**, **SHOULD**, and **MAY** are used in the convention
 ## 1. Repository inspection and current baseline
 
 The complete repository was inspected before writing these standards.
+
+> **Scaffolding note (Model 01.2):** The repository now also contains the empty monorepo skeleton, root `.env.example`, `.gitignore`, and [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md). The findings below record the pre-scaffold baseline; no application code, dependency, runtime configuration, migration, or test exists yet.
 
 ### 1.1 Findings
 
@@ -566,20 +568,27 @@ Phase 1B wires package scripts/workflows; the required gates on every PR are:
 - Heavier suites: fake-portal E2E, full security suite, accessibility audit, and AI recorded cases run per PR/nightly/phase gate as configured in [10 §6](../architecture/10-development-roadmap.md); all must be green at phase gates.
 - **Phase gates:** do not start the next phase until the current phase's checks pass **and all earlier phase tests still pass**, the demo is shown, and explicit owner go-ahead is received. Passing CI alone is not permission to proceed.
 
-## 13. Git branch naming conventions
+## 13. GitHub issue and branch workflow
 
-- `main` is the production-ready branch. `develop` is the overall integration branch. Each model uses an integration branch named `model/<NN>-<scope>` created from `develop` (for example, `model/01-foundation`).
-- Do not commit or push directly to `main`, `develop`, or a `model/*` integration branch. Never force-push or reset them. Every change goes through a short-lived feature branch and a pull request, except an explicitly owner-approved emergency documented in the PR/commit.
-- Create a short-lived feature branch from the latest commit of the applicable integration branch (`model/<NN>-<scope>` while that model is active; otherwise `develop`; `main` only for an owner-approved hotfix) using lowercase ASCII, digits, and hyphens:
+### 13.1 Issue management
 
-```text
-<type>/<scope>-<short-kebab-summary>
-```
+- Inspect existing GitHub Issues before creating new ones.
+- For each development model, create up to **7** meaningful, independently actionable Issues when the scope supports them. Every Issue has a title, description, objectives, acceptance criteria, and relevant labels. Do not create duplicate, artificial, trivial, or unrelated Issues.
+- Solve up to **4** Issues per development cycle, prioritizing dependencies and importance. Keep remaining valid Issues open for later development.
+- Update Issues with actual progress, the associated PR, and implementation details. Close an Issue only when every acceptance criterion is satisfied and its changes are merged into the appropriate integration branch — never merely because code or documentation was written.
+- Do not claim an Issue is solved before its changes are merged into the appropriate integration branch, and do not close unresolved Issues.
+
+### 13.2 Branch naming and creation
+
+- `main` is the production-ready branch. `develop` is the overall integration branch. Each model uses an assigned integration branch named `model/<NN>-<scope>` created from `develop` (for example, `model/01-foundation`).
+- Never develop directly on `main` or `develop`. Do not commit or push directly to a `model/*` integration branch either; every change goes through a short-lived feature branch and a pull request, except an explicitly owner-approved emergency documented in the PR/commit. Never force-push, reset, or overwrite shared branches.
+- Create multiple focused feature branches when work can be separated safely; do not create unnecessary branches. Before starting work, synchronize the relevant model branch with the latest `develop` when appropriate through an owner-approved/reviewed update, then create feature branches from the latest relevant model branch.
+- Name feature branches `feature/<model-number>-<short-description>` (lowercase ASCII, digits, and hyphens; for example, `feature/01-development-standards`). Other branch types use `<type>/<scope>-<short-kebab-summary>`:
 
 | Type | Use | Example |
 |---|---|---|
-| `feature/` | New capability or foundation work item | `feature/foundation-01-development-standards`, `feature/phase-02-auth-profiles` |
-| `fix/` | Bug fix | `fix/approval-void-on-document-replace` |
+| `feature/` | Model feature or foundation work | `feature/01-development-standards` |
+| `fix/` | Bug fix | `fix/01-approval-void-on-document-replace` |
 | `docs/` | Documentation-only change | `docs/update-api-error-codes` |
 | `refactor/` | Behavior-preserving restructure | `refactor/extract-outbox-helper` |
 | `test/` | Test-only change | `test/two-user-isolation-documents` |
@@ -587,7 +596,7 @@ Phase 1B wires package scripts/workflows; the required gates on every PR are:
 | `security/` | Security hardening fix/control | `security/harden-upload-scan` |
 | `hotfix/` | Urgent production fix from `main` (still via PR) | `hotfix/session-cookie-expiry` |
 
-- The scope should identify the phase/module/work item clearly. One branch = one logical change/PR; split large work into stacked/small branches rather than one long-lived branch.
+- The name should identify the model/phase/module/work item clearly. One branch = one logical change/PR; split large work into focused branches rather than one long-lived branch. Never force-push or overwrite existing work.
 - Do not reuse branches after merge; delete the remote/local feature branch after it merges into its integration branch. Do not delete `model/*`, `develop`, or `main` shared branches. Rebase onto the integration branch or merge the integration branch into your feature branch to stay current; never force-push a branch under active review without a comment explaining why.
 - Promotion from a model integration branch to `develop`, and from `develop` to `main`, happens only through reviewed and owner-approved pull requests. Never rewrite shared branch history.
 
@@ -603,23 +612,24 @@ Use **Conventional Commits**:
 [optional footer: Refs: ... / BREAKING CHANGE: ...]
 ```
 
-- **Types:** `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `style`, `revert`. Use `fix` for security bug fixes and `chore`/`ci` for security tooling; do not invent ad-hoc types.
+- **Types:** `feat`, `fix`, `security`, `docs`, `test`, `refactor`, `perf`, `chore`, `build`, `ci`, `style`, `revert`. Use `security` for security improvements, `fix` for security bug fixes, and `chore`/`ci` for security tooling; do not invent ad-hoc types.
 - **Scope:** module/area/topic, e.g. `api`, `web`, `extension`, `workers`, `database`, `security`, `docs`, `foundation`, `auth`, `profiles`, `documents`, `scholarships`, `assessment`, `applications`, `browser`, `notifications`, `ai`, `audit`, `admin`.
 - **Summary:** imperative mood, lowercase start, no trailing period, concise (target ≤72 characters total); describes the change, not file names or "update stuff".
 - **Body:** explain what changed and, more importantly, **why** (constraints, requirement ID/architecture reference, tradeoffs, migration/compat notes). Wrap lines ~72 characters.
 - **Footers:** reference phase/issue/ADR (`Refs: #12`, `Refs: docs/adr/0004-...md`) and declare breaking changes with `BREAKING CHANGE: ...`. Do not put secrets/PII in commit messages.
-- **Commit granularity:** one logical change per commit; commits build/pass tests where practical; no WIP/fixup/merge-noise commits in final PR history (squash/reword before review as needed); do not include generated junk, local env files, or unrelated formatting churn.
+- **Commit granularity:** use multiple meaningful commits throughout development; one logical change per commit; commits build/pass tests where practical; no empty commits, artificial activity-inflating commits, WIP/fixup/merge-noise commits in final PR history (squash/reword before review as needed); do not include generated junk, local env files, or unrelated formatting churn.
 - **Examples:**
   - `docs(foundation): add development standards`
   - `feat(auth): rotate sessions on password change`
   - `fix(applications): void approvals on document replacement`
+  - `security(uploads): enforce magic-byte validation`
   - `test(extension): cover changed-layout pause on fake portal`
   - `refactor(ai): extract provider adapter interface`
 - Releases/merges use repository-defined merge strategy (default: squash merge feature PRs with the PR title as the conventional commit; preserve safety/audit history where required). Never rewrite `main`, `develop`, or model integration branches.
 
 ## 15. Pull request standards
 
-Every PR stays scoped, targets its applicable integration branch (`model/<NN>-<scope>` while that model is active; otherwise `develop`; or as explicitly directed by the repository owner), and must be reviewable without guessing. Do not open feature PRs against `main` or `develop` while the change belongs to an active model branch.
+Every PR stays scoped, targets its applicable integration branch (`model/<NN>-<scope>` while that model is active; otherwise `develop`; or as explicitly directed by the repository owner), and must be reviewable without guessing. Do not open feature PRs against `main` or `develop` while the change belongs to an active model branch. Create multiple focused PRs when work can be reviewed and merged independently; do not combine unrelated work in one PR.
 
 ### 15.1 Before opening
 
@@ -630,21 +640,33 @@ Every PR stays scoped, targets its applicable integration branch (`model/<NN>-<s
 
 Use these sections (a repository PR template will be added in Phase 1B; until then include them in the body):
 
-1. **Summary** — what/why, phase/work item, links to requirement/architecture/ADR; note proposed/approved status if architecture-affecting.
-2. **Changes** — grouped file/module list and key decisions; call out schema/migration, API/contract, env/config, security, and docs changes.
-3. **Tests** — exact commands/scenarios executed and actual results; include screenshots/recording for UI changes and accessibility notes; list any skipped/unrun checks with reason and approver. Never claim tests you did not run.
+1. **Summary** — what/why, phase/work item, link to the relevant Issue (`Refs #N`/`Closes #N`), and links to requirement/architecture/ADR; note proposed/approved status if architecture-affecting.
+2. **Changes** — grouped file/module list, explicitly list every modified file, and key decisions; call out schema/migration, API/contract, env/config, security, and docs changes.
+3. **Tests** — exact commands/scenarios executed and actual results; include screenshots/recording for meaningful UI changes and accessibility notes; list any skipped/unrun checks with reason and approver. Never claim tests you did not run.
 4. **Acceptance criteria** — checkable criteria mapped to this change/phase; status per criterion.
 5. **Architecture/contract/security impact** — boundary/module/schema/security impact; confirm no microservices/no violations; migrations expand/contract and rollback plan; threat-model updates if trust boundary changed; secrets/env changes.
-6. **Rollback/deployment notes** — migration order, feature flags/config, data considerations if applicable.
-7. **Checklist** — author confirms docs, `.env.example`, contracts, tests, logging/redaction, accessibility, and security review completed.
+6. **Limitations and remaining work** — known limitations, deferred work, limitations of current validation, and follow-up tasks, or state "None".
+7. **Rollback/deployment notes** — migration order, feature flags/config, data considerations if applicable.
+8. **Checklist** — author confirms docs, `.env.example`, contracts, tests, logging/redaction, accessibility, and security review completed.
 
 ### 15.3 PR title and workflow rules
 
 - PR title uses Conventional Commit format and becomes the squash commit message (e.g., `docs(foundation): add development standards`).
-- Fill **Summary, Changes, Tests, Acceptance criteria** as requested; link the task/issue/phase; mark as draft while incomplete.
-- Required CI must be green before review/merge; address review comments or explain with reasoning; label blocking vs non-blocking comments.
-- **Do not approve or merge your own PR.** The author waits for owner/reviewer review and approval; the PR is not merged automatically. Enable automatic merging only when repository policies permit it and all required checks and approvals are satisfied; auto-merge never bypasses required review or checks.
-- After merge, delete only the short-lived feature branch and verify the integration branch is green; update the phase tracking/roadmap/demo evidence as applicable. Never delete `model/*`, `develop`, or `main`.
+- Fill the required description sections, link the relevant Issue, and mark the PR as draft while incomplete.
+- After each PR, review the complete diff and run relevant tests, linting, type checks, security checks, and builds; fix failures rather than skipping or weakening checks.
+- Required CI and human review must be green/complete before merge; address review comments or explain with reasoning; label blocking vs non-blocking comments. Human review is mandatory for security-sensitive changes: authentication, authorization, document access, AI permissions, browser automation, and scholarship application submission safeguards.
+- **Do not approve or merge your own PR.** Never bypass branch protection and never merge failing or unreviewed changes. Merge automatically only when all required checks and repository-required approvals are satisfied; auto-merge never substitutes for required review or checks. If permissions or required approvals prevent merging, report the blocker.
+- After merge, delete only the short-lived feature branch and verify the integration branch is green; update Issue progress, phase tracking, roadmap, and demo evidence as applicable. Never delete `model/*`, `develop`, or `main`.
+
+### 15.4 Model integration
+
+When all intended work for a model is complete:
+
+1. Verify all feature PRs for the model have been merged into its `model/<NN>-<scope>` branch.
+2. Run the complete model-level validation suite.
+3. Create one integration PR from the model branch into `develop`, including a summary of all completed Issues and feature PRs.
+4. Merge only after required checks and approvals; verify `develop` contains the expected changes.
+5. Keep `main` untouched until the release process.
 
 ## 16. Code review checklist
 

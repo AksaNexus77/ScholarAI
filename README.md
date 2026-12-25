@@ -7,6 +7,8 @@ Phase 1 architecture and planning documentation is complete and awaiting approva
 
 - **Start here:** [`docs/architecture/README.md`](docs/architecture/README.md) — architecture index, quick orientation, and approval checklist.
 - **Approval decisions and risks:** [`docs/architecture/12-risks-and-open-questions.md`](docs/architecture/12-risks-and-open-questions.md) — conflicts, proposed additions, assumptions A1–A5, open questions, and risk register.
+- **Repository structure:** [`docs/development/PROJECT_STRUCTURE.md`](docs/development/PROJECT_STRUCTURE.md) — monorepo layout, area responsibilities, backend module boundaries, and test/config locations.
+- **Development standards:** [`docs/development/DEVELOPMENT_STANDARDS.md`](docs/development/DEVELOPMENT_STANDARDS.md) — coding, security, testing, Git, and pull request rules.
 
 ### Architecture documents
 
@@ -35,6 +37,6 @@ Phase 1 architecture and planning documentation is complete and awaiting approva
 
 ### Status and next step
 
-- **Done in Phase 1:** documentation only (`docs/architecture/` + reference PDF + this README update).
-- **Not started:** all code, configs, migrations, dependencies, and tests.
-- **To proceed:** review and approve the baseline and the open decisions in [`docs/architecture/12-risks-and-open-questions.md`](docs/architecture/12-risks-and-open-questions.md). After approval, the next step is **Phase 1B — Foundation bootstrap**, followed by a demo and explicit go-ahead before Phase 2.
+- **Done in Phase 1:** architecture baseline documentation, development standards, and the empty monorepo scaffold (directories tracked with `.gitkeep`, root `.env.example`, `.gitignore`, and `docs/development/PROJECT_STRUCTURE.md`).
+- **Not started:** all application code and runtime configuration, dependencies, migrations, contracts, tests, Docker Compose, and CI workflows.
+- **To proceed:** review and approve the baseline and the open decisions in [`docs/architecture/12-risks-and-open-questions.md`](docs/architecture/12-risks-and-open-questions.md). After approval, continue **Phase 1B — Foundation bootstrap** (toolchain, Compose, CI, contracts, and fake-portal prototype), followed by a demo and explicit go-ahead before Phase 2.
