@@ -1,6 +1,6 @@
 # ScholarAI Backend Setup
 
-> **Status:** Model 01.3 FastAPI backend foundation implemented. This guide covers the shared backend package under `apps/api/`; business modules, authentication, and database tables arrive in later models.
+> **Status:** Model 03 authentication is implemented on `model/03-auth`. This guide covers the shared backend package under `apps/api/`; later profile and business modules remain pending.
 
 ## 1. Prerequisites
 
@@ -161,9 +161,11 @@ logging/redaction, SQLAlchemy engine/session lifecycle, and Alembic discovery.
 
 ## 7. Known limitations
 
-- No authentication, sessions, CSRF enforcement, or business routes exist in
-  Model 01; they belong to later models.
-- No business tables or migrations are defined yet; Alembic history is empty.
+- Authentication routes, server-side sessions, CSRF enforcement, password
+  reset, verification, roles, and account deletion are implemented under the
+  `identity` module.
+- Database foundation and authentication migration `0002` are implemented;
+  later business models remain pending.
 - `/readyz` requires live PostgreSQL and Redis services; it returns `503`
   when either is unreachable.
 - Synchronous SQLAlchemy is an intentional foundation choice; revisit via a

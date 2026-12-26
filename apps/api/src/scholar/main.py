@@ -28,6 +28,7 @@ from starlette.responses import Response
 
 from scholar.core.config import Settings, load_settings
 from scholar.core.db import close_db, init_db
+from scholar.core.errors import ProblemException
 from scholar.core.health import check_readiness
 from scholar.core.logging import (
     bind_request_id,
@@ -35,6 +36,11 @@ from scholar.core.logging import (
     log_exception,
     reset_request_id,
 )
+from scholar.modules.identity.application.service import AuthService
+from scholar.modules.identity.infrastructure.email import SMTPEmailProvider
+from scholar.modules.identity.infrastructure.passwords import Argon2PasswordHasher
+from scholar.modules.identity.infrastructure.rate_limit import RedisRateLimiter
+from scholar.modules.identity.infrastructure.repository import IdentityRepository
 
 logger = logging.getLogger("scholarai.main")
 
@@ -132,6 +138,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=_lifespan,
     )
     app.state.settings = settings
+    app.state.auth_service = AuthService(
+        settings,
+        IdentityRepository(),
+        Argon2PasswordHasher(),
+        SMTPEmailProvider(settings),
+        RedisRateLimiter(settings),
+    )
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error_handler(
@@ -171,6 +184,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             title=_title_for_status(exc.status_code),
             detail=detail,
             headers=headers,
+        )
+
+    @app.exception_handler(ProblemException)
+    async def _problem_exception_handler(request: Request, exc: ProblemException) -> JSONResponse:
+        return _problem_response(
+            request,
+            status=exc.status,
+            code=exc.code,
+            title=_title_for_status(exc.status),
+            detail=exc.detail,
+            errors=exc.errors,
         )
 
     # Correlation runs outermost so even rejected hosts and errors carry an ID.

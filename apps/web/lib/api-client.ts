@@ -104,6 +104,7 @@ export async function requestApi<T>(
   const { body, ...rest } = options;
   const response = await fetch(`${baseUrl}/api/v1${normalizedPath}`, {
     ...rest,
+    credentials: "include",
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
