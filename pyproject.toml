@@ -22,6 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "celery-types==0.26.0",
     "httpx==0.29.0",
     "import-linter==2.18",
     "mypy==2.5.0",
@@ -61,11 +62,16 @@ python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "apps/api/src"
-files = ["apps/api/src", "apps/api/tests"]
+files = [
+    "apps/api/src",
+    "apps/api/tests",
+    "workers",
+    "tests/workers",
+]
 exclude = ["\\.venv", "apps/web", "apps/chrome-extension"]
 
 [tool.pytest.ini_options]
-testpaths = ["apps/api/tests"]
+testpaths = ["apps/api/tests", "tests/workers"]
 pythonpath = ["apps/api/src", "."]
 addopts = "-ra --strict-markers --strict-config"
 
