@@ -8,19 +8,76 @@ role URL; migrations use the separate owner/migrator URL.
 from __future__ import annotations
 
 import logging
+import uuid
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
+from datetime import datetime
 
-from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy import JSON, DateTime, Engine, MetaData, Uuid, create_engine, func, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from scholar.core.config import Settings, load_settings
 
 logger = logging.getLogger(__name__)
 
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_N_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
 
 class Base(DeclarativeBase):
     """Declarative base shared by all module-owned SQLAlchemy models."""
+
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+def json_type() -> JSON:
+    """Return JSONB on PostgreSQL and portable JSON elsewhere for model tests."""
+    return JSON().with_variant(JSONB(), "postgresql")
+
+
+class UUIDPrimaryKeyMixin:
+    """Server-side UUID primary key shared by every table."""
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+
+
+class CreatedAtMixin:
+    """UTC creation timestamp."""
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class TimestampMixin(CreatedAtMixin):
+    """UTC creation and update timestamps for mutable rows."""
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+def set_current_user(session: Session, user_id: uuid.UUID) -> None:
+    """Bind ``app.user_id`` for the current transaction so RLS policies apply.
+
+    The setting is transaction-local (``set_config(..., true)``); callers set it
+    inside the transaction that serves the authenticated user's request.
+    """
+    session.execute(
+        text("SELECT set_config('app.user_id', :user_id, true)"),
+        {"user_id": str(user_id)},
+    )
 
 
 _engine: Engine | None = None
