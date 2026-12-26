@@ -162,8 +162,8 @@ logging/redaction, SQLAlchemy engine/session lifecycle, and Alembic discovery.
 ## 7. Known limitations
 
 - Authentication routes, server-side sessions, CSRF enforcement, password
-  reset, verification, roles, and account deletion are implemented under the
-  `identity` module.
+  reset, verification, roles, account deletion, and owner-scoped profile
+  management are implemented under `identity` and `profiles`.
 - Database foundation and authentication migration `0002` are implemented;
   later business models remain pending.
 - `/readyz` requires live PostgreSQL and Redis services; it returns `503`
