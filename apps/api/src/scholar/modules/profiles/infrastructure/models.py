@@ -67,6 +67,18 @@ class AcademicRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "AND scale > 0 AND grade <= scale)",
             name="grade_scale_valid",
         ),
+        CheckConstraint(
+            "grading_system IN ('gpa', 'percentage', 'letter', 'custom')",
+            name="grading_system_valid",
+        ),
+        CheckConstraint(
+            "graduation_status IN ('in_progress', 'graduated', 'withdrawn', 'other')",
+            name="graduation_status_valid",
+        ),
+        CheckConstraint(
+            "end_date IS NULL OR start_date IS NULL OR end_date >= start_date",
+            name="study_date_range_valid",
+        ),
         Index("ix_academic_records_user_id", "user_id"),
     )
 
@@ -74,12 +86,25 @@ class AcademicRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     level: Mapped[str] = mapped_column(Text, nullable=False)
+    qualification: Mapped[str | None] = mapped_column(Text, nullable=True)
     institution: Mapped[str | None] = mapped_column(Text, nullable=True)
     department: Mapped[str | None] = mapped_column(Text, nullable=True)
     major: Mapped[str | None] = mapped_column(Text, nullable=True)
     grade: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
     scale: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
+    grading_system: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'custom'")
+    )
+    grade_label: Mapped[str | None] = mapped_column(Text, nullable=True)
     year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    graduation_status: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'in_progress'")
+    )
+    achievements: Mapped[dict[str, object]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'{}'")
+    )
     is_current: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
