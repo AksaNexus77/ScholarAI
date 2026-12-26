@@ -163,8 +163,8 @@ logging/redaction, SQLAlchemy engine/session lifecycle, and Alembic discovery.
 
 - Authentication routes, server-side sessions, CSRF enforcement, password
   reset, verification, roles, account deletion, owner-scoped profile
-  management, academic-field search, and preference replacement are implemented
-  under `identity` and `profiles`.
+  management, academic-field search, preference replacement, and owner-scoped
+  academic-record CRUD are implemented under `identity` and `profiles`.
 - Database foundation and authentication migration `0002` are implemented;
   later business models remain pending.
 - `/readyz` requires live PostgreSQL and Redis services; it returns `503`
