@@ -26,6 +26,22 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
+vi.stubGlobal(
+  "fetch",
+  vi.fn(async () => ({
+    ok: false,
+    status: 401,
+    statusText: "Unauthorized",
+    json: async () => ({
+      type: "https://scholarai.example/problems/invalid_or_revoked_token",
+      title: "Unauthorized",
+      status: 401,
+      detail: "A session is required.",
+      code: "invalid_or_revoked_token",
+    }),
+  })),
+);
+
 const ROUTES: Array<[string, ComponentType]> = [
   ["ScholarAI", HomePage],
   ["Sign in", LoginPage],
