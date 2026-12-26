@@ -43,6 +43,9 @@ from scholar.modules.identity.infrastructure.rate_limit import RedisRateLimiter
 from scholar.modules.identity.infrastructure.repository import IdentityRepository
 from scholar.modules.profiles.application.academic_service import AcademicRecordService
 from scholar.modules.profiles.application.fields_service import AcademicFieldService
+from scholar.modules.profiles.application.language_service import (
+    LanguageQualificationService,
+)
 from scholar.modules.profiles.application.professional_service import (
     ProfessionalRecordService,
 )
@@ -52,6 +55,9 @@ from scholar.modules.profiles.infrastructure.academic_repository import (
 )
 from scholar.modules.profiles.infrastructure.field_repository import (
     AcademicFieldRepository,
+)
+from scholar.modules.profiles.infrastructure.language_repository import (
+    LanguageQualificationRepository,
 )
 from scholar.modules.profiles.infrastructure.professional_repository import (
     ProfessionalRecordRepository,
@@ -165,6 +171,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.field_service = AcademicFieldService(AcademicFieldRepository())
     app.state.academic_service = AcademicRecordService(AcademicRecordRepository())
     app.state.professional_service = ProfessionalRecordService(ProfessionalRecordRepository())
+    app.state.language_service = LanguageQualificationService(LanguageQualificationRepository())
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error_handler(
