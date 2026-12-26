@@ -7,7 +7,7 @@
 | Requirement | Version / note |
 |---|---|
 | Python | 3.13 (`>=3.13,<3.14`, see `.python-version`) |
-| PostgreSQL | Local service or the Compose stack (`docs/development/INFRASTRUCTURE_SETUP.md`) |
+| PostgreSQL | Local service or the Compose stack (`docs/development/WORKER_AND_INFRASTRUCTURE_SETUP.md`) |
 | Redis | Local service or the Compose stack; required for `/readyz` and workers |
 | Git | For cloning and branch workflow |
 
