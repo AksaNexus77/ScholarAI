@@ -36,6 +36,9 @@ from scholar.core.logging import (
     log_exception,
     reset_request_id,
 )
+from scholar.modules.documents.application.service import DocumentService
+from scholar.modules.documents.infrastructure.repository import DocumentRepository
+from scholar.modules.documents.infrastructure.storage import LocalDocumentStorage
 from scholar.modules.identity.application.service import AuthService
 from scholar.modules.identity.infrastructure.email import SMTPEmailProvider
 from scholar.modules.identity.infrastructure.passwords import Argon2PasswordHasher
@@ -168,6 +171,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         RedisRateLimiter(settings),
     )
     app.state.profile_service = ProfileService(ProfileRepository())
+    app.state.document_service = DocumentService(
+        settings,
+        DocumentRepository(),
+        LocalDocumentStorage(settings),
+    )
     app.state.field_service = AcademicFieldService(AcademicFieldRepository())
     app.state.academic_service = AcademicRecordService(AcademicRecordRepository())
     app.state.professional_service = ProfessionalRecordService(ProfessionalRecordRepository())
