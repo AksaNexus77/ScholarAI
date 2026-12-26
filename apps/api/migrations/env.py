@@ -24,7 +24,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-# Import module packages so future infrastructure.models registrations are seen.
+# Import module-owned model metadata for Alembic discovery.
 _MODEL_MODULES = (
     "admin",
     "ai",
@@ -39,7 +39,7 @@ _MODEL_MODULES = (
     "scholarships",
 )
 for _module_name in _MODEL_MODULES:
-    importlib.import_module(f"scholar.modules.{_module_name}")
+    importlib.import_module(f"scholar.modules.{_module_name}.infrastructure.models")
 
 target_metadata = Base.metadata
 
