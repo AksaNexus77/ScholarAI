@@ -168,6 +168,8 @@ logging/redaction, SQLAlchemy engine/session lifecycle, and Alembic discovery.
   qualification CRUD are implemented under `identity` and `profiles`.
 - Secure private document upload, versioning, soft deletion, and signed
   download URLs are implemented under `documents`.
+- Profile completion and discovery readiness are derived from persisted
+  profile, academic, professional, language, and document data.
 - Database foundation and authentication migration `0002` are implemented;
   later business models remain pending.
 - `/readyz` requires live PostgreSQL and Redis services; it returns `503`
