@@ -1,5 +1,5 @@
-import { FoundationPlaceholder } from "@/components/foundation-placeholder";
 import { PageHeader } from "@/components/page-header";
+import { FieldPreferences } from "@/features/fields/field-preferences";
 
 export const metadata = { title: "Preferred Fields - ScholarAI" };
 
@@ -8,11 +8,9 @@ export default function PreferredFieldsPage() {
     <>
       <PageHeader
         title="Preferred Academic Fields"
-        description="Select areas of interest for scholarship matching once the profile API exists."
+        description="Choose academic fields and custom interests for scholarship matching."
       />
-      <FoundationPlaceholder title="Field selection">
-        <p>Reserved route placeholder. No fields are pre-populated or selectable yet.</p>
-      </FoundationPlaceholder>
+      <FieldPreferences />
     </>
   );
 }

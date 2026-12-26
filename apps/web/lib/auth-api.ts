@@ -17,6 +17,12 @@ export interface AuthResponse {
   csrf_token: string;
 }
 
+export interface SessionResponse {
+  user: AuthUser;
+  csrf_token: string;
+  reauthenticated: boolean;
+}
+
 export interface RegisterResponse {
   user: AuthUser;
   message: string;
@@ -78,6 +84,22 @@ async function authRequest<T>(path: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function authGet<T>(path: string): Promise<T> {
+  const baseUrl = resolveApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/v1${path}`, {
+    method: "GET",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      "X-Request-Id": crypto.randomUUID(),
+    },
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseProblem(response));
+  }
+  return (await response.json()) as T;
+}
+
 export async function login(email: string, password: string): Promise<AuthResponse> {
   const result = await authRequest<AuthResponse>("/auth/login", {
     email,
@@ -95,4 +117,10 @@ export async function register(
     email,
     password,
   });
+}
+
+export async function getSession(): Promise<SessionResponse> {
+  const result = await authGet<SessionResponse>("/auth/session");
+  csrfToken = result.csrf_token;
+  return result;
 }

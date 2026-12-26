@@ -8,11 +8,13 @@ import ApplicationsPage from "@/app/applications/page";
 import DocumentsPage from "@/app/documents/page";
 import ErrorPage from "@/app/error";
 import Loading from "@/app/loading";
+import LanguageQualificationsPage from "@/app/language-qualifications/page";
 import LoginPage from "@/app/login/page";
 import NotFound from "@/app/not-found";
 import NotificationsPage from "@/app/notifications/page";
 import HomePage from "@/app/page";
 import PreferredFieldsPage from "@/app/preferred-fields/page";
+import ProfessionalInformationPage from "@/app/professional-information/page";
 import ProfilePage from "@/app/profile/page";
 import ScholarshipsPage from "@/app/scholarships/page";
 import SettingsPage from "@/app/settings/page";
@@ -26,11 +28,29 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
+vi.stubGlobal(
+  "fetch",
+  vi.fn(async () => ({
+    ok: false,
+    status: 401,
+    statusText: "Unauthorized",
+    json: async () => ({
+      type: "https://scholarai.example/problems/invalid_or_revoked_token",
+      title: "Unauthorized",
+      status: 401,
+      detail: "A session is required.",
+      code: "invalid_or_revoked_token",
+    }),
+  })),
+);
+
 const ROUTES: Array<[string, ComponentType]> = [
   ["ScholarAI", HomePage],
   ["Sign in", LoginPage],
   ["Student Profile", ProfilePage],
   ["Academic Information", AcademicInformationPage],
+  ["Professional Information", ProfessionalInformationPage],
+  ["Language Qualifications", LanguageQualificationsPage],
   ["Preferred Academic Fields", PreferredFieldsPage],
   ["Documents", DocumentsPage],
   ["Scholarship Discovery", ScholarshipsPage],
