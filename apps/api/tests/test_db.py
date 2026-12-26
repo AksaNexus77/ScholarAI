@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Any, cast
 from unittest.mock import MagicMock
 
@@ -21,6 +22,7 @@ from scholar.core.db import (
     migration_database_url,
     ping_database,
     session_scope,
+    set_current_user,
 )
 
 
@@ -217,3 +219,14 @@ def test_ping_database_fails_closed_on_query_error(
 
     monkeypatch.setattr("scholar.core.db.get_engine", fake_get_engine)
     assert ping_database(settings) is False
+
+
+def test_set_current_user_uses_transaction_local_setting() -> None:
+    session = MagicMock(spec=Session)
+    user_id = uuid.uuid4()
+
+    set_current_user(session, user_id)
+
+    statement, params = session.execute.call_args.args
+    assert "set_config('app.user_id'" in str(statement)
+    assert params == {"user_id": str(user_id)}
