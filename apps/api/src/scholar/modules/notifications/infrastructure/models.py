@@ -1,0 +1,52 @@
+"""In-app notification persistence."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from scholar.core.db import Base, CreatedAtMixin, UUIDPrimaryKeyMixin, json_type
+
+
+class Notification(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A deduplicated, user-visible notification."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('new_match', 'missing_document', 'missing_information', "
+            "'deadline_upcoming', 'application_update', 'ready_for_approval', "
+            "'browser_connection_problem')",
+            name="kind_valid",
+        ),
+        UniqueConstraint("user_id", "dedupe_key"),
+        Index(
+            "ix_notifications_user_read_created",
+            "user_id",
+            "read_at",
+            text("created_at DESC"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    ref: Mapped[dict[str, object]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'{}'")
+    )
+    read_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    dedupe_key: Mapped[str] = mapped_column(Text, nullable=False)

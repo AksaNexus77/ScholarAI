@@ -1,0 +1,178 @@
+# Local-development stack for ScholarAI.
+#
+# Copy .env.example to .env before first use. All credentials below are
+# synthetic local-development placeholders; never reuse them outside local
+# development. Published ports bind to 127.0.0.1 only; worker and scheduler
+# expose no ports.
+#
+# Docker Compose rationale:
+# - PostgreSQL 16: relational source of truth requiring RLS, generated columns,
+#   full-text search, and transactional guarantees.
+# - Redis 7 with AOF + noeviction: Celery broker/results and rate-limit counters;
+#   ephemeral relative to PostgreSQL, but AOF reduces queue loss on restart.
+# - One backend image runs migrate, api, worker, and scheduler so code never
+#   skews between process roles.
+name: scholarai
+
+x-backend-build: &backend-build
+  build:
+    context: .
+    dockerfile: infrastructure/docker/backend.Dockerfile
+  image: scholarai-backend:local
+
+x-backend-environment: &backend-environment
+  SCHOLAR_ENV: ${SCHOLAR_ENV:-local}
+  SCHOLAR_LOG_LEVEL: ${SCHOLAR_LOG_LEVEL:-INFO}
+  SCHOLAR_BASE_URL: ${SCHOLAR_BASE_URL:-http://localhost:8000}
+  SCHOLAR_WEB_ORIGIN: ${SCHOLAR_WEB_ORIGIN:-http://localhost:3000}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-scholar_migrator}:${POSTGRES_PASSWORD:-local-dev-only-not-a-secret}@db:5432/${POSTGRES_DB:-scholarai}
+  DATABASE_APP_ROLE_URL: postgresql://${POSTGRES_APP_USER:-scholar_app}:${POSTGRES_APP_PASSWORD:-local-dev-only-not-a-secret}@db:5432/${POSTGRES_DB:-scholarai}
+  REDIS_URL: redis://redis:6379/0
+  OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://localhost:9000}
+  SESSION_PEPPER: ${SESSION_PEPPER:-local-dev-only-replace-with-random-value}
+  CSRF_SECRET: ${CSRF_SECRET:-local-dev-only-replace-with-random-value}
+  SESSION_IDLE_TTL: ${SESSION_IDLE_TTL:-12h}
+  EXTENSION_TOKEN_TTL: ${EXTENSION_TOKEN_TTL:-}
+  SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-scholar_migrator}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only-not-a-secret}
+      POSTGRES_DB: ${POSTGRES_DB:-scholarai}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-scholar_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-local-dev-only-not-a-secret}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/init-app-role.sql:/docker-entrypoint-initdb.d/10-init-app-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  migrate:
+    <<: *backend-build
+    command: ["sh", "-c", "cd /app/apps/api && alembic upgrade head"]
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  api:
+    <<: *backend-build
+    command: ["python", "-m", "scholar.main"]
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  worker:
+    <<: *backend-build
+    command: ["celery", "-A", "workers.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *backend-build
+    command:
+      [
+        "celery",
+        "-A",
+        "workers.celery_app",
+        "beat",
+        "--loglevel=info",
+        "--schedule",
+        "/tmp/celerybeat-schedule",
+      ]
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    image: scholarai-web:local
+    environment:
+      NODE_ENV: production
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  pgdata:
+  redisdata:

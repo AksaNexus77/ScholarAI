@@ -1,0 +1,262 @@
+"""ScholarAI FastAPI application factory and entry point.
+
+Provides the ``create_app()`` factory used by the CLI entry point and tests.
+Binds configuration, structured logging, restricted CORS/trusted hosts,
+RFC 7807 problem-details error handling, request correlation, health probes,
+and the versioned ``/api/v1`` router.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from http import HTTPStatus
+from typing import Any
+
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.responses import Response
+
+from scholar.core.config import Settings, load_settings
+from scholar.core.db import close_db, init_db
+from scholar.core.health import check_readiness
+from scholar.core.logging import (
+    bind_request_id,
+    configure_logging,
+    log_exception,
+    reset_request_id,
+)
+
+logger = logging.getLogger("scholarai.main")
+
+PROBLEM_JSON = "application/problem+json"
+_PROBLEM_TYPE_BASE = "https://scholarai.example/problems"
+_REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_STATUS_CODES: dict[int, str] = {
+    400: "bad_request",
+    401: "unauthenticated",
+    403: "unauthorized",
+    404: "not_found",
+    405: "method_not_allowed",
+    409: "conflict",
+    413: "file_too_large",
+    415: "unsupported_media_type",
+    422: "validation_error",
+    429: "rate_limited",
+    500: "internal_error",
+    503: "unavailable",
+}
+
+
+def _code_for_status(status: int) -> str:
+    """Map an HTTP status code to the stable machine-readable ``code``."""
+    return _STATUS_CODES.get(status, "unknown")
+
+
+def _title_for_status(status: int) -> str:
+    try:
+        return HTTPStatus(status).phrase
+    except ValueError:
+        return "Error"
+
+
+def _problem_response(
+    request: Request,
+    *,
+    status: int,
+    code: str,
+    title: str,
+    detail: str,
+    errors: list[dict[str, str]] | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    body: dict[str, Any] = {
+        "type": f"{_PROBLEM_TYPE_BASE}/{code}",
+        "title": title,
+        "status": status,
+        "detail": detail,
+        "instance": request.url.path,
+        "code": code,
+    }
+    if errors is not None:
+        body["errors"] = errors
+    return JSONResponse(
+        status_code=status,
+        content=body,
+        media_type=PROBLEM_JSON,
+        headers=headers,
+    )
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create and configure the FastAPI application.
+
+    Args:
+        settings: Optional validated settings; loaded from the environment
+            via :func:`load_settings` when omitted.
+    """
+    if settings is None:
+        settings = load_settings()
+
+    configure_logging(settings, role="api")
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        init_db(settings)
+        logger.info(
+            "api.starting",
+            extra={"service": "api", "environment": settings.scholar_env},
+        )
+        try:
+            yield
+        finally:
+            close_db()
+            logger.info("api.stopped", extra={"service": "api"})
+
+    app = FastAPI(
+        title="ScholarAI API",
+        description="ScholarAI modular-monolith backend foundation.",
+        version="0.1.0",
+        docs_url="/api/v1/docs",
+        redoc_url="/api/v1/redoc",
+        openapi_url="/api/v1/openapi.json",
+        lifespan=_lifespan,
+    )
+    app.state.settings = settings
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_error_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        errors = [
+            {
+                "field": ".".join(str(part) for part in error["loc"]),
+                "code": str(error["type"]),
+                "message": str(error["msg"]),
+            }
+            for error in exc.errors()
+        ]
+        return _problem_response(
+            request,
+            status=422,
+            code="validation_error",
+            title="Validation Error",
+            detail="Request validation failed.",
+            errors=errors,
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_exception_handler(
+        request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
+        detail = (
+            exc.detail if isinstance(exc.detail, str) else "The request could not be completed."
+        )
+        if exc.status_code == 404 and detail in {"Not Found", ""}:
+            detail = "The requested resource was not found."
+        headers = dict(exc.headers) if exc.headers else None
+        return _problem_response(
+            request,
+            status=exc.status_code,
+            code=_code_for_status(exc.status_code),
+            title=_title_for_status(exc.status_code),
+            detail=detail,
+            headers=headers,
+        )
+
+    # Correlation runs outermost so even rejected hosts and errors carry an ID.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.allowed_origins),
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Request-Id"],
+        expose_headers=["X-Request-Id"],
+        max_age=600,
+    )
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=list(settings.trusted_hosts),
+    )
+
+    @app.middleware("http")
+    async def _correlation_id_middleware(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        incoming = request.headers.get("X-Request-Id", "")
+        request_id = incoming if _REQUEST_ID_PATTERN.fullmatch(incoming) else str(uuid.uuid4())
+        token = bind_request_id(request_id)
+        try:
+            try:
+                response = await call_next(request)
+            except Exception as exc:
+                log_exception(
+                    logger,
+                    exc,
+                    event="api.unhandled_exception",
+                    method=request.method,
+                    path=request.url.path,
+                )
+                response = _problem_response(
+                    request,
+                    status=500,
+                    code="internal_error",
+                    title="Internal Server Error",
+                    detail=(f"An unexpected error occurred. Reference request ID: {request_id}."),
+                )
+            response.headers["X-Request-Id"] = request_id
+            return response
+        finally:
+            reset_request_id(token)
+
+    @app.get("/healthz", include_in_schema=False)
+    async def _healthz() -> JSONResponse:
+        """Process liveness probe; deliberately does not touch dependencies."""
+        return JSONResponse(status_code=200, content={"status": "healthy"})
+
+    @app.get("/readyz", include_in_schema=False)
+    async def _readyz() -> JSONResponse:
+        """Readiness probe: requires PostgreSQL and Redis to answer."""
+        checks = check_readiness(settings)
+        ready = all(result == "ok" for result in checks.values())
+        if not ready:
+            logger.warning("api.not_ready", extra={"checks": checks})
+            return JSONResponse(
+                status_code=503,
+                content={"status": "not_ready", "checks": checks},
+            )
+        return JSONResponse(status_code=200, content={"status": "ready", "checks": checks})
+
+    from scholar.api.v1.router import router as v1_router
+
+    app.include_router(v1_router, prefix="/api/v1")
+
+    logger.info(
+        "api.created",
+        extra={"service": "api", "environment": settings.scholar_env},
+    )
+    return app
+
+
+def main() -> None:
+    """Run the API with Uvicorn using validated settings."""
+    settings = load_settings()
+    uvicorn.run(
+        create_app(settings),
+        host="0.0.0.0",  # noqa: S104 - containers must listen on all interfaces
+        port=settings.api_port,
+        log_config=None,
+    )
+
+
+if __name__ == "__main__":
+    main()

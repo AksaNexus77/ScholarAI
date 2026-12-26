@@ -1,0 +1,85 @@
+"""Tests for Alembic configuration, typed settings loading, and discovery."""
+
+from __future__ import annotations
+
+import importlib
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+
+from scholar.core.config import Settings
+from scholar.core.db import Base
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+ALEMBIC_INI = REPO_ROOT / "apps" / "api" / "alembic.ini"
+MIGRATIONS_DIR = REPO_ROOT / "apps" / "api" / "migrations"
+MODEL_MODULES = (
+    "identity",
+    "profiles",
+    "documents",
+    "scholarships",
+    "assessment",
+    "applications",
+    "browser",
+    "notifications",
+    "ai",
+    "audit",
+    "admin",
+)
+
+
+def _load_model_metadata() -> None:
+    for module_name in MODEL_MODULES:
+        importlib.import_module(f"scholar.modules.{module_name}.infrastructure.models")
+
+
+def test_alembic_config_points_to_initial_revision() -> None:
+    _load_model_metadata()
+    config = Config(str(ALEMBIC_INI))
+    script_location = config.get_main_option("script_location")
+    assert script_location is not None
+    assert Path(script_location) == MIGRATIONS_DIR
+    script = ScriptDirectory.from_config(config)
+    assert script.get_heads() == ["0001"]
+    assert [revision.revision for revision in script.walk_revisions()] == ["0001"]
+    assert len(Base.metadata.tables) == 38
+
+
+def test_alembic_env_loads_typed_settings_and_runs_offline(
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    config = Config(str(ALEMBIC_INI))
+    output = StringIO()
+    with redirect_stdout(output):
+        command.upgrade(config, "head", sql=True)
+    sql = output.getvalue()
+    assert "CREATE TABLE users" in sql
+    assert "CREATE POLICY users_owner" in sql
+    assert "CREATE TRIGGER application_versions_immutable" in sql
+    assert "ck_application_approvals_expiry_within_24h" in sql
+    assert "REVOKE UPDATE, DELETE ON TABLE audit_logs" in sql
+    assert len(Base.metadata.tables) == 38
+
+
+def test_alembic_downgrade_generates_reversible_sql(
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    config = Config(str(ALEMBIC_INI))
+    output = StringIO()
+    with redirect_stdout(output):
+        command.downgrade(config, "0001:base", sql=True)
+    sql = output.getvalue()
+    assert "DROP POLICY IF EXISTS users_owner" in sql
+    assert "DROP TRIGGER IF EXISTS application_versions_immutable" in sql
+    assert "DROP TABLE users" in sql

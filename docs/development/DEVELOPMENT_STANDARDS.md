@@ -36,14 +36,14 @@ Words **MUST**, **MUST NOT**, **SHOULD**, and **MAY** are used in the convention
 
 The complete repository was inspected before writing these standards.
 
-> **Scaffolding note (Model 01.2):** The repository now also contains the empty monorepo skeleton, root `.env.example`, `.gitignore`, and [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md). The findings below record the pre-scaffold baseline; no application code, dependency, runtime configuration, migration, or test exists yet.
+> **Status note (Model 01):** The repository now contains the Model 01 foundation: FastAPI backend under `apps/api/`, Next.js frontend under `apps/web/`, Celery worker foundation under `workers/`, local Compose/Dockerfiles under `infrastructure/` and root `docker-compose.yml`, tests, and setup guides. The §1.1 findings below record the pre-scaffold baseline for historical context; business modules, authentication, database tables/migrations, extension, and CI workflows are still pending. See [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) for the current layout.
 
 ### 1.1 Findings
 
 | Area | Finding |
 |---|---|
 | Repository contents | Documentation-only. Root `README.md`, `docs/architecture/01–12` plus `docs/architecture/README.md`, `docs/development/DEVELOPMENT_STANDARDS.md` (this document), and `docs/reference/Scholarship Platform Architecture and Technical Design.pdf`. No hidden config directories or unrelated files. |
-| Current technology stack | **No application stack is implemented yet.** There is no application code, dependency manifest, lockfile, toolchain config, container configuration, CI workflow, migration, test, script, or ADR directory. |
+| Current technology stack | **Baseline finding (superseded by Model 01).** The pre-scaffold repository had no stack; Model 01 now implements Python 3.13/FastAPI/SQLAlchemy/Alembic/Celery and Next.js/React/TypeScript/Tailwind foundations with tests and local Compose config. Business modules, extension, and CI workflows remain pending. |
 | Existing configurations | None in the repository. GitHub Actions, Docker Compose, lint/format/type/test configs, `.env.example`, `.gitignore`, and contract generation are planned for Phase 1B per [09 — Project structure](../architecture/09-project-structure.md). |
 | Existing conventions | Architecture-level conventions only: [09 §9](../architecture/09-project-structure.md), [10 §5–§6](../architecture/10-development-roadmap.md), [04 §1](../architecture/04-database-design.md), [05 §1](../architecture/05-api-design.md), and [07 §12](../architecture/07-security-and-privacy.md). No contributor development standard existed before this document. |
 | Architecture compliance | The repository is compliant for Phase 1A (documentation only). It contains no conflicting implementation, framework, or microservice structure. All future code must follow the planned layout in [09](../architecture/09-project-structure.md) and the rules in §2. |
@@ -326,7 +326,7 @@ Names must be descriptive, consistent across layers, and unambiguous. Canonical 
 
 ### 7.1 Planned monorepo structure
 
-The repository layout is defined in [09 — Project structure](../architecture/09-project-structure.md). Phase 1B will create these paths; until then only docs exist.
+The repository layout is defined in [09 — Project structure](../architecture/09-project-structure.md). Model 01 implements the backend, frontend, worker, infrastructure, and test foundations; extension, shared contracts, scripts, and CI workflows remain future work.
 
 ```text
 scholarai/
@@ -506,6 +506,7 @@ If diagnostic data beyond redacted metadata is needed during development, use sy
 | Group | Baseline variables (exact names finalized in Phase 1B/08 §1.1) | Notes |
 |---|---|---|
 | Runtime | `SCHOLAR_ENV`, `SCHOLAR_LOG_LEVEL`, `SCHOLAR_BASE_URL`, `SCHOLAR_WEB_ORIGIN` | Validated enum for environment; strict CORS/Origin allowlist; base URL for links. |
+| Frontend (public) | `NEXT_PUBLIC_API_BASE_URL` | Non-secret API origin embedded in the browser bundle; web app appends `/api/v1`. Never place secrets in `NEXT_PUBLIC_*`. |
 | Database/Redis | `DATABASE_URL` (migration/owner role), `DATABASE_APP_ROLE_URL` (RLS app role), `REDIS_URL` | App role subject to RLS and no `BYPASSRLS`; migrations use separate role; Redis ephemeral. |
 | Storage | `OBJECT_STORAGE_ENDPOINT`, bucket names, region, credentials reference | Local folder adapter in dev; S3-compatible private storage in production. |
 | Auth/session | `SESSION_PEPPER`, `CSRF_SECRET`, `SESSION_IDLE_TTL` | Secrets from secret manager; session/token TTLs validated (proposed values in 07). |

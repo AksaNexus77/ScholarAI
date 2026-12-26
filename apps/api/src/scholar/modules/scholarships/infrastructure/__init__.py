@@ -1,0 +1,1 @@
+"""Scholarships module persistence."""

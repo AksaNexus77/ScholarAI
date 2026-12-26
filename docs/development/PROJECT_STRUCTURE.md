@@ -1,6 +1,6 @@
 # ScholarAI — Project Structure
 
-> **Status:** Model 01.2 foundation scaffolding — empty directory skeleton (tracked with `.gitkeep`), root `.env.example` and `.gitignore`, and this guide only. **No application code, dependencies, runtime configuration, migrations, tests, or CI workflows exist yet.**
+> **Status:** Model 01 foundation implemented. Backend (`apps/api/`), frontend (`apps/web/`), workers (`workers/`), local Compose/Dockerfiles (`infrastructure/` and root `docker-compose.yml`), tests, and setup guides exist. Business modules, authentication, database tables/migrations, extension, shared contracts, scripts, and CI workflows are still pending.
 > **Source of truth:** [09 — Project structure](../architecture/09-project-structure.md) defines the planned monorepo layout and module boundaries; [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) defines folder, naming, testing, configuration, security, and workflow rules. If this guide and those documents disagree, fix the drift in the same PR; changing a boundary requires updating the architecture docs and, for a hard-to-reverse choice, adding an ADR.
 
 ## 1. Layout decisions and template adaptation
@@ -24,79 +24,47 @@ This foundation adopts the existing planned layout and maps every template area 
 | Shared code (`shared/`) | `packages/shared-contracts/` for cross-language contracts; `apps/api/src/scholar/core/` for the backend shared kernel; each module's `public.py` for cross-module interfaces | Shared code is limited to genuinely shared/generated contracts and the narrow cross-cutting kernel; there is no generic `shared/` dumping ground. |
 | `scripts/`, `.github/workflows/`, `.github/ISSUE_TEMPLATE/`, `.env.example`, `.gitignore`, `README.md` | Same paths at repository root | Standard tooling and repository entry points. |
 
-### 1.2 Current scaffold
+### 1.2 Current layout
 
-Every empty directory below is tracked by a single `.gitkeep` file; there are no placeholder classes, functions, manifests, or fake implementations inside them.
+Implemented in Model 01:
 
 ```text
 scholarai/
-├── .env.example
-├── .gitignore
-├── README.md
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   └── workflows/
-├── apps/
-│   ├── api/
-│   │   ├── migrations/
-│   │   ├── src/
-│   │   │   └── scholar/
-│   │   │       ├── core/
-│   │   │       └── modules/
-│   │   │           ├── admin/
-│   │   │           ├── ai/
-│   │   │           ├── applications/
-│   │   │           ├── assessment/
-│   │   │           ├── audit/
-│   │   │           ├── browser/
-│   │   │           ├── documents/
-│   │   │           ├── identity/
-│   │   │           ├── notifications/
-│   │   │           ├── profiles/
-│   │   │           └── scholarships/
-│   │   └── tests/
-│   ├── chrome-extension/
-│   │   ├── background/
-│   │   ├── content/
-│   │   ├── popup/
-│   │   ├── shared/
-│   │   └── tests/
-│   └── web/
-│       ├── app/
-│       ├── components/
-│       ├── features/
-│       ├── lib/
-│       ├── public/
-│       └── tests/
-├── docs/
-│   ├── adr/
-│   ├── api/
-│   ├── architecture/
-│   ├── design/
-│   ├── development/
-│   ├── reference/
-│   ├── runbooks/
-│   └── security/
-├── infrastructure/
-│   ├── compose/
-│   ├── deployment/
-│   ├── docker/
-│   ├── monitoring/
-│   └── proxy/
-├── packages/
-│   └── shared-contracts/
-│       ├── commands/
-│       └── generated/
-├── scripts/
-├── tests/
-│   ├── ai_cases/
-│   ├── e2e/
-│   ├── fake_portal/
-│   ├── integration/
-│   └── security/
-└── workers/
-    └── tasks/
+??? .dockerignore
+??? .env.example
+??? .gitignore
+??? .python-version
+??? README.md
+??? docker-compose.yml                   # db, redis, migrate, api, worker, scheduler, web
+??? pyproject.toml
+??? apps/
+?   ??? api/
+?   ?   ??? alembic.ini
+?   ?   ??? migrations/                  # env.py + empty versions/ (no business tables yet)
+?   ?   ??? src/scholar/
+?   ?   ?   ??? main.py                  # create_app factory + entry point
+?   ?   ?   ??? core/                    # config, logging, db, health
+?   ?   ?   ??? api/v1/                  # versioned health router
+?   ?   ?   ??? modules/                 # 11 module packages (empty __init__.py only)
+?   ?   ??? tests/
+?   ??? web/                             # app/, components/, lib/, public/, tests/ + Next.js/Tailwind/TS configs
+?   ??? chrome-extension/                # placeholder skeleton (.gitkeep)
+??? workers/                             # celery_app.py, base.py, envelope.py, schedules.py, signals.py, tasks/system.py
+??? infrastructure/
+?   ??? docker/                          # backend.Dockerfile, web.Dockerfile, postgres/init-app-role.sql
+??? tests/
+?   ??? workers/                         # Celery app, retry, submit-never-retry, shutdown-signal tests
+?   ??? infrastructure/                  # Compose/Dockerfile static validation tests
+?   ??? ai_cases/, e2e/, fake_portal/, integration/, security/  # placeholders (.gitkeep)
+??? packages/shared-contracts/           # placeholder skeleton (.gitkeep)
+??? docs/
+?   ??? adr/                             # README + 0001 synchronous SQLAlchemy session strategy (Proposed)
+?   ??? architecture/                    # 01-12 baseline
+?   ??? development/                     # standards, structure, backend/frontend/worker setup guides
+??? .github/                             # placeholder ISSUE_TEMPLATE/ and workflows/ (.gitkeep)
 ```
+
+`infrastructure/compose/`, `infrastructure/proxy/`, `infrastructure/deployment/`, and `infrastructure/monitoring/` remain empty placeholders. `.gitkeep` is removed wherever real files landed.
 
 ## 2. Area responsibilities
 
@@ -134,14 +102,14 @@ Template folders `hooks/`, `services/`, `types/`, `utils/`, and `styles/` were i
 
 ### 2.2 Backend (`apps/api/`)
 
-The backend is one Python modular monolith (package `apps/api/src/scholar/`) built into one backend image and started in three process roles: HTTP API (`scholar.main` later), Celery worker (`workers.celery_app`), and single Celery Beat scheduler. It owns PostgreSQL access, business rules, authorization, and workflow state. No microservices exist or may be introduced without a new ADR.
+The backend is one Python modular monolith (package `apps/api/src/scholar/`) built into one backend image and started in three process roles: HTTP API (`python -m scholar.main`), Celery worker (`workers.celery_app`), and single Celery Beat scheduler. It owns PostgreSQL access, business rules, authorization, and workflow state. No microservices exist or may be introduced without a new ADR.
 
 | Template location | Repository location | Responsibility |
 |---|---|---|
 | `backend/app/api/` | Each module's future `api/router.py` and `api/schemas.py`; app assembly in future `src/scholar/main.py` | HTTP routes and request/response schemas stay owned by modules; there is no monolithic root `api/` package. |
 | `backend/app/core/` | `apps/api/src/scholar/core/` | Shared cross-cutting infrastructure only: typed config, logging, database session helper, security helpers, outbox, error types. No business rules and no module imports. |
 | `backend/app/shared/` | Shared kernel in `src/scholar/core/`; cross-module interfaces through owning modules' `public.py`; shared schemas/events via module contracts and `packages/shared-contracts/` | No generic `shared/` dumping ground. Every shared item needs a specific narrow owner and purpose. |
-| `backend/app/database/` | `apps/api/migrations/` for Alembic (later); table models and repositories in each module's future `infrastructure/`; session in `core/` | One database, one linear migration history, one owning module per table; no cross-module joins or private repository access. |
+| `backend/app/database/` | `apps/api/migrations/` for Alembic configuration (`apps/api/alembic.ini`, `apps/api/migrations/`); table models and repositories in each module's future `infrastructure/`; session in `core/` | One database, one linear migration history, one owning module per table; no cross-module joins or private repository access. |
 | `backend/app/modules/` | `apps/api/src/scholar/modules/<module>/` | 11 domain modules — see §2.3. |
 | `backend/app/ai/orchestration/`, `ai/agents/` | `apps/api/src/scholar/modules/ai/` plus agent-step registration in owning modules | AI orchestration, workflow/task persistence, budgets, LLM adapter, schema validation, and step registry live inside the `ai` module. Agents are typed functions, not services or containers. |
 | `backend/tests/` | Module `tests/`, `apps/api/tests/`, and root `tests/` | See §2.7 for test placement. |
@@ -206,10 +174,10 @@ Workers are thin, idempotent adapters started as separate processes from the sam
 | Template location | Repository location | Notes |
 |---|---|---|
 | `tasks/` | `workers/tasks/` | Thin task functions: parse the job envelope, call module/AI services, persist result. |
-| `scheduler/` | Future `workers/celery_app.py` and `workers/schedules.py` (Celery Beat, one scheduler replica) | Beat schedule definitions only; no separate `scheduler/` directory. |
-| `queue/` | Queue routing in future `workers/celery_app.py` | Queue names/routing are code configuration, not a separate folder. |
+| `scheduler/` | `workers/celery_app.py` and `workers/schedules.py` (Celery Beat, one scheduler replica) | Beat schedule definitions only; no separate `scheduler/` directory. |
+| `queue/` | Queue routing in `workers/celery_app.py` (seven queues) | Queue names/routing are code configuration, not a separate folder. |
 | `monitoring/` | `infrastructure/monitoring/` plus structured logs/metrics from the core | No worker-only monitoring folder now. |
-| `tests/` | Root `tests/integration/` and module tests | Worker tasks are too thin for isolated business tests; integration covers jobs. |
+| `tests/` | `tests/workers/`, `tests/integration/`, and `tests/infrastructure/` | Worker unit conventions/static infra checks now; integration covers jobs later. |
 
 Every task must accept an idempotency/dedupe key, be safe to redeliver, and never auto-retry submission. Worker startup validates config and registers agent steps. The API must not import `workers` task modules in request paths.
 
@@ -231,13 +199,13 @@ Security boundaries: minimal permissions (`storage`, `alarms`, `scripting`), no 
 
 | Path | Responsibility |
 |---|---|
-| `infrastructure/docker/` | Future Dockerfiles and container entrypoints (one backend monolith image for API/worker/scheduler, one web image). |
-| `infrastructure/compose/` | Future Docker Compose profiles/overrides for the local stack, including PostgreSQL and Redis services. |
+| `infrastructure/docker/` | `backend.Dockerfile` (same non-root image for migrate/api/worker/scheduler), `web.Dockerfile` (Next.js standalone), and `postgres/init-app-role.sql` (creates `NOBYPASSRLS` `scholar_app` role). |
+| `infrastructure/compose/` | Reserved for future Compose overrides/profiles; canonical local stack lives in root `docker-compose.yml`. |
 | `infrastructure/proxy/` | Future TLS reverse-proxy configuration (only the proxy is public; API/workers/storage stay private). |
 | `infrastructure/deployment/` | Future deployment manifests/IaC once the hosting platform is chosen (open decision O-05). |
 | `infrastructure/monitoring/` | Future dashboards, alerts, and observability configuration for API, queues, browser commands, backups, and cost. |
 
-The template's `database/` and `redis/` folders are mapped to Compose services and environment configuration rather than empty source directories; add dedicated config directories only when real init/config files require them. No secrets, local env values, or business logic belong in infrastructure files. See [08 — Deployment architecture](../architecture/08-deployment-architecture.md).
+Root `docker-compose.yml` defines PostgreSQL 16, Redis 7 (AOF + noeviction), one-shot `migrate`, API, worker, scheduler, and web with localhost-only ports, healthchecks, and named volumes. No secrets, local env values, or business logic belong in infrastructure files. See [08 — Deployment architecture](../architecture/08-deployment-architecture.md).
 
 ### 2.7 Tests and fixtures
 
@@ -253,16 +221,16 @@ The template's `database/` and `redis/` folders are mapped to Compose services a
 | `apps/web/tests/` | Vitest + React Testing Library component/feature tests. |
 | `apps/chrome-extension/tests/` | Vitest unit tests for extension guards and executors. |
 
-No tests exist yet. Never use real scholarship portals, real student data, or real credentials in tests; never report a test result that was not executed.
+Backend, frontend, worker, and infrastructure static tests exist; integration, security, AI-case, fake-portal, and e2e suites remain future work. Never use real scholarship portals, real student data, or real credentials in tests; never report a test result that was not executed.
 
 ### 2.8 Documentation (`docs/`), scripts, and GitHub
 
 | Path | Responsibility |
 |---|---|
 | `docs/architecture/` | Phase 1 architecture baseline (01–12) and index. |
-| `docs/development/` | `DEVELOPMENT_STANDARDS.md` and this structure guide; future development guides use `UPPER_SNAKE_CASE.md`. |
+| `docs/development/` | `DEVELOPMENT_STANDARDS.md`, this structure guide, and `BACKEND_SETUP.md`, `FRONTEND_SETUP.md`, `WORKER_AND_INFRASTRUCTURE_SETUP.md`; guides follow `UPPER_SNAKE_CASE.md`. |
 | `docs/reference/` | Immutable primary reference PDF. |
-| `docs/adr/` | One `NNNN-kebab-case-title.md` record per accepted/superseded decision; add the ADR index when the first ADR is accepted. This is the adopted location for the template's `docs/decisions/`. |
+| `docs/adr/` | `README.md` index plus `0001-synchronous-sqlalchemy-session-strategy.md` (status Proposed pending owner approval). This is the adopted location for the template's `docs/decisions/`. |
 | `docs/api/` | API implementation guides, error catalogue, and contract usage notes (architecture design remains in `docs/architecture/05-api-design.md`). |
 | `docs/security/` | Security/privacy implementation guides, threat-model updates, and review checklists (architecture baseline in `docs/architecture/07-security-and-privacy.md`). |
 | `docs/runbooks/` | Future operational runbooks (deploy/rollback, restore, incident, revocation, rotation, account deletion). |
@@ -335,7 +303,7 @@ Change rule: adding, renaming, or removing an environment variable updates the t
 
 ### 4.4 Definition of done and checks
 
-This scaffold has no application toolchain yet, so only documentation/config checks apply until Phase 1B wires lint, type, test, boundary, and contract gates:
+All implemented tooling gates must pass before merge: `pytest -q`, `mypy`, `ruff check`, `ruff format --check`, `lint-imports`, `pip check`, Alembic heads/history, plus `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, and `npm run build` in `apps/web/`:
 
 - Directory guidance and new files match this guide, [09](../architecture/09-project-structure.md), and [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md).
 - Markdown links/anchors, headings, fenced code blocks, line endings (LF), and trailing whitespace validate; `git diff --check` is clean.
@@ -344,6 +312,7 @@ This scaffold has no application toolchain yet, so only documentation/config che
 
 ## 5. Current status and next steps
 
-- **Present now:** empty directory skeleton with `.gitkeep` placeholders, root `.env.example` and `.gitignore`, and development documentation ([DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and this guide).
-- **Still pending (planned locations above):** dependency/toolchain manifests (`pyproject.toml`, `package.json`, lockfiles, tsconfig/Next.js config), backend entry point/config/modules layers, Alembic migrations, extension manifest and code, generated contracts, scripts, Dockerfiles/Compose/proxy/deployment/monitoring config, CI workflows, issue/PR templates, tests, and fake-portal prototype.
-- **Architecture status:** the architecture baseline remains a draft pending owner approval; proposals and open decisions in [12 — Risks and open questions](../architecture/12-risks-and-open-questions.md) remain open. Continue Phase 1B foundation bootstrap per [10 — Development roadmap](../architecture/10-development-roadmap.md) only with the required approval and review gates.
+- **Implemented (Model 01):** FastAPI backend foundation, Next.js frontend foundation (10 placeholder routes), Celery worker/scheduler foundation with system ping task, local Docker Compose/Dockerfile infrastructure, tests, `.env.example`, ADR 0001 (proposed), and setup guides.
+- **Still pending (planned locations above):** business modules and their tables/migrations, authentication, extension package, generated contracts, seed/backup scripts, TLS proxy/deployment/monitoring configs, CI workflows, issue/PR templates, fake-portal prototype, and Playwright e2e tests.
+- **Known environment limitation:** Docker is not installed in the authoring environment, so Compose runtime startup is validated statically only; smoke-test with `docker compose up --build` on a Docker-enabled host.
+- **Workflow:** feature branches target `model/01-foundation`; Model 02 (`model/02-database`) must not start until Model 01 is merged into `develop`. Architecture baseline and open decisions remain **Proposed** until owner approval.
