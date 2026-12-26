@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 const PRIMARY_LINKS = [
   { href: "/", label: "Overview" },
   { href: "/academic-information", label: "Academic Information" },
+  { href: "/professional-information", label: "Professional Information" },
   { href: "/scholarships", label: "Scholarships" },
   { href: "/applications", label: "Applications" },
 ] as const;

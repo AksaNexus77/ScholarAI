@@ -13,6 +13,7 @@ import NotFound from "@/app/not-found";
 import NotificationsPage from "@/app/notifications/page";
 import HomePage from "@/app/page";
 import PreferredFieldsPage from "@/app/preferred-fields/page";
+import ProfessionalInformationPage from "@/app/professional-information/page";
 import ProfilePage from "@/app/profile/page";
 import ScholarshipsPage from "@/app/scholarships/page";
 import SettingsPage from "@/app/settings/page";
@@ -47,6 +48,7 @@ const ROUTES: Array<[string, ComponentType]> = [
   ["Sign in", LoginPage],
   ["Student Profile", ProfilePage],
   ["Academic Information", AcademicInformationPage],
+  ["Professional Information", ProfessionalInformationPage],
   ["Preferred Academic Fields", PreferredFieldsPage],
   ["Documents", DocumentsPage],
   ["Scholarship Discovery", ScholarshipsPage],
