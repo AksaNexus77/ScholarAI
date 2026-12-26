@@ -47,6 +47,9 @@ class StudentProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     dob: Mapped[date | None] = mapped_column(Date, nullable=True)
     address: Mapped[str | None] = mapped_column(Text, nullable=True)
     research_interests: Mapped[str | None] = mapped_column(Text, nullable=True)
+    privacy_settings: Mapped[dict[str, object]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'{}'")
+    )
 
 
 class AcademicRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):

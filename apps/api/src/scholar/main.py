@@ -41,6 +41,8 @@ from scholar.modules.identity.infrastructure.email import SMTPEmailProvider
 from scholar.modules.identity.infrastructure.passwords import Argon2PasswordHasher
 from scholar.modules.identity.infrastructure.rate_limit import RedisRateLimiter
 from scholar.modules.identity.infrastructure.repository import IdentityRepository
+from scholar.modules.profiles.application.service import ProfileService
+from scholar.modules.profiles.infrastructure.repository import ProfileRepository
 
 logger = logging.getLogger("scholarai.main")
 
@@ -145,6 +147,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         SMTPEmailProvider(settings),
         RedisRateLimiter(settings),
     )
+    app.state.profile_service = ProfileService(ProfileRepository())
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error_handler(

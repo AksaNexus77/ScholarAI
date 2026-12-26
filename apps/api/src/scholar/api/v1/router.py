@@ -9,9 +9,11 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from scholar.modules.identity.api.router import router as auth_router
+from scholar.modules.profiles.api.router import router as profiles_router
 
 router = APIRouter(tags=["v1"])
 router.include_router(auth_router, prefix="/auth", tags=["auth"])
+router.include_router(profiles_router)
 
 
 @router.get("/health", summary="Versioned API liveness")
