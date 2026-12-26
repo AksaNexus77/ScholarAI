@@ -45,8 +45,9 @@ def test_alembic_config_points_to_auth_revision() -> None:
     assert script_location is not None
     assert Path(script_location) == MIGRATIONS_DIR
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0005"]
+    assert script.get_heads() == ["0006"]
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "0006",
         "0005",
         "0004",
         "0003",
@@ -77,6 +78,7 @@ def test_alembic_env_loads_typed_settings_and_runs_offline(
     assert "ADD COLUMN privacy_settings" in sql
     assert "Computer Science" in sql
     assert "ADD COLUMN grading_system" in sql
+    assert "ADD COLUMN responsibilities" in sql
     assert len(Base.metadata.tables) == 38
 
 
@@ -89,6 +91,6 @@ def test_alembic_downgrade_generates_reversible_sql(
     config = Config(str(ALEMBIC_INI))
     output = StringIO()
     with redirect_stdout(output):
-        command.downgrade(config, "0005:0004", sql=True)
+        command.downgrade(config, "0006:0005", sql=True)
     sql = output.getvalue()
-    assert "DROP COLUMN grading_system" in sql
+    assert "DROP COLUMN responsibilities" in sql

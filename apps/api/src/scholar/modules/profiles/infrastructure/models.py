@@ -165,6 +165,11 @@ class Experience(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "end_date IS NULL OR start_date IS NULL OR end_date >= start_date",
             name="date_range_valid",
         ),
+        ForeignKeyConstraint(
+            ["document_id", "user_id"],
+            ["student_documents.id", "student_documents.user_id"],
+            ondelete="SET NULL",
+        ),
         Index("ix_experiences_user_kind", "user_id", "kind"),
     )
 
@@ -177,6 +182,13 @@ class Experience(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    responsibilities: Mapped[list[str]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'[]'")
+    )
+    achievements: Mapped[list[str]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'[]'")
+    )
+    document_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
 
 class AcademicField(UUIDPrimaryKeyMixin, TimestampMixin, Base):
