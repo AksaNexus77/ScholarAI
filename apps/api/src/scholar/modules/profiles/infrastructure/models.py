@@ -119,6 +119,14 @@ class LanguageQualification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "test IN ('ielts', 'toefl', 'pte', 'duolingo', 'other')",
             name="test_valid",
         ),
+        CheckConstraint(
+            "verification_status IN ('pending', 'verified', 'rejected')",
+            name="verification_status_valid",
+        ),
+        CheckConstraint(
+            "expires_on IS NULL OR taken_on IS NULL OR expires_on >= taken_on",
+            name="test_date_range_valid",
+        ),
         ForeignKeyConstraint(
             ["document_id", "user_id"],
             ["student_documents.id", "student_documents.user_id"],
@@ -130,12 +138,22 @@ class LanguageQualification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
+    language: Mapped[str] = mapped_column(Text, nullable=False)
     test: Mapped[str] = mapped_column(Text, nullable=False)
     scores: Mapped[dict[str, object]] = mapped_column(
         json_type(), nullable=False, server_default=text("'{}'")
     )
     taken_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    overall_score: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 4), nullable=True
+    )
+    component_scores: Mapped[dict[str, object]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'{}'")
+    )
+    verification_status: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'pending'")
+    )
     document_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
 
