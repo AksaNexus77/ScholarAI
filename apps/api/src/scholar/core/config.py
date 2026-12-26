@@ -176,6 +176,8 @@ class Settings(BaseSettings):
     database_app_role_url: SecretStr
     redis_url: SecretStr
     object_storage_endpoint: str
+    object_storage_root: Path
+    object_storage_max_bytes: int
     session_pepper: SecretStr
     csrf_secret: SecretStr
     session_idle_ttl: timedelta
@@ -237,6 +239,20 @@ class Settings(BaseSettings):
     @classmethod
     def _validate_object_storage_endpoint(cls, value: str) -> str:
         return _parse_http_url("OBJECT_STORAGE_ENDPOINT", value)
+
+    @field_validator("object_storage_root", mode="after")
+    @classmethod
+    def _validate_object_storage_root(cls, value: Path) -> Path:
+        if not value.is_absolute():
+            raise ValueError("OBJECT_STORAGE_ROOT must be an absolute path.")
+        return value
+
+    @field_validator("object_storage_max_bytes", mode="after")
+    @classmethod
+    def _validate_object_storage_max_bytes(cls, value: int) -> int:
+        if value < 1 or value > 20 * 1024 * 1024:
+            raise ValueError("OBJECT_STORAGE_MAX_BYTES must be between 1 and 20 MB.")
+        return value
 
     @field_validator("session_pepper", mode="after")
     @classmethod

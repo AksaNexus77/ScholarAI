@@ -1,5 +1,5 @@
-import { FoundationPlaceholder } from "@/components/foundation-placeholder";
 import { PageHeader } from "@/components/page-header";
+import { DocumentManager } from "@/features/documents/document-manager";
 
 export const metadata = { title: "Documents - ScholarAI" };
 
@@ -8,16 +8,9 @@ export default function DocumentsPage() {
     <>
       <PageHeader
         title="Documents"
-        description="Uploaded documents and requirements will be loaded from the API later."
+        description="Upload private, versioned documents and manage their lifecycle."
       />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <FoundationPlaceholder title="Uploaded documents">
-          <p>Reserved route placeholder. No documents are uploaded or listed yet.</p>
-        </FoundationPlaceholder>
-        <FoundationPlaceholder title="Document requirements">
-          <p>Reserved route placeholder. No requirements are listed yet.</p>
-        </FoundationPlaceholder>
-      </div>
+      <DocumentManager />
     </>
   );
 }

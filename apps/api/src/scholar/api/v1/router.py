@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from scholar.modules.documents.api.router import router as documents_router
 from scholar.modules.identity.api.router import router as auth_router
 from scholar.modules.profiles.api.academic_router import router as academic_router
 from scholar.modules.profiles.api.field_router import router as fields_router
@@ -17,6 +18,7 @@ from scholar.modules.profiles.api.router import router as profiles_router
 
 router = APIRouter(tags=["v1"])
 router.include_router(auth_router, prefix="/auth", tags=["auth"])
+router.include_router(documents_router)
 router.include_router(fields_router)
 router.include_router(language_router)
 router.include_router(professional_router)

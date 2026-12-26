@@ -166,6 +166,8 @@ logging/redaction, SQLAlchemy engine/session lifecycle, and Alembic discovery.
   management, academic-field search, preference replacement, and owner-scoped
   academic-record CRUD, professional experience/skill CRUD, and language
   qualification CRUD are implemented under `identity` and `profiles`.
+- Secure private document upload, versioning, soft deletion, and signed
+  download URLs are implemented under `documents`.
 - Database foundation and authentication migration `0002` are implemented;
   later business models remain pending.
 - `/readyz` requires live PostgreSQL and Redis services; it returns `503`
