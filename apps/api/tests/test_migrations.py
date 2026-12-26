@@ -45,8 +45,9 @@ def test_alembic_config_points_to_auth_revision() -> None:
     assert script_location is not None
     assert Path(script_location) == MIGRATIONS_DIR
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0003"]
+    assert script.get_heads() == ["0004"]
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "0004",
         "0003",
         "0002",
         "0001",
@@ -73,6 +74,7 @@ def test_alembic_env_loads_typed_settings_and_runs_offline(
     assert "CREATE OR REPLACE FUNCTION auth_register_user" in sql
     assert "CREATE UNIQUE INDEX ix_user_sessions_refresh_hash" in sql
     assert "ADD COLUMN privacy_settings" in sql
+    assert "Computer Science" in sql
     assert len(Base.metadata.tables) == 38
 
 
@@ -85,6 +87,6 @@ def test_alembic_downgrade_generates_reversible_sql(
     config = Config(str(ALEMBIC_INI))
     output = StringIO()
     with redirect_stdout(output):
-        command.downgrade(config, "0003:0002", sql=True)
+        command.downgrade(config, "0004:0003", sql=True)
     sql = output.getvalue()
-    assert "DROP COLUMN privacy_settings" in sql
+    assert "DELETE FROM academic_fields" in sql
