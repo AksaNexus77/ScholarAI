@@ -8,6 +8,7 @@ const PRIMARY_LINKS = [
   { href: "/", label: "Overview" },
   { href: "/academic-information", label: "Academic Information" },
   { href: "/professional-information", label: "Professional Information" },
+  { href: "/language-qualifications", label: "Language Qualifications" },
   { href: "/scholarships", label: "Scholarships" },
   { href: "/applications", label: "Applications" },
 ] as const;

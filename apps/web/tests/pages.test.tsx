@@ -8,6 +8,7 @@ import ApplicationsPage from "@/app/applications/page";
 import DocumentsPage from "@/app/documents/page";
 import ErrorPage from "@/app/error";
 import Loading from "@/app/loading";
+import LanguageQualificationsPage from "@/app/language-qualifications/page";
 import LoginPage from "@/app/login/page";
 import NotFound from "@/app/not-found";
 import NotificationsPage from "@/app/notifications/page";
@@ -49,6 +50,7 @@ const ROUTES: Array<[string, ComponentType]> = [
   ["Student Profile", ProfilePage],
   ["Academic Information", AcademicInformationPage],
   ["Professional Information", ProfessionalInformationPage],
+  ["Language Qualifications", LanguageQualificationsPage],
   ["Preferred Academic Fields", PreferredFieldsPage],
   ["Documents", DocumentsPage],
   ["Scholarship Discovery", ScholarshipsPage],
