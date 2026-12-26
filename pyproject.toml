@@ -1,0 +1,95 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scholarai"
+version = "0.1.0"
+description = "ScholarAI modular-monolith backend and background workers"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "alembic==1.20.1",
+    "celery[redis]==5.7.0",
+    "fastapi==0.168.5",
+    "psycopg[binary]==3.3.11",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "redis==8.2.1",
+    "SQLAlchemy==2.1.10",
+    "uvicorn[standard]==0.58.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "celery-types==0.26.0",
+    "httpx==0.29.0",
+    "import-linter==2.18",
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.8",
+]
+
+[project.scripts]
+scholar-api = "scholar.main:main"
+
+[tool.setuptools]
+package-dir = { "" = "apps/api/src" }
+
+[tool.setuptools.packages.find]
+where = ["apps/api/src"]
+include = ["scholar*"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["apps/web", "apps/chrome-extension", "infrastructure", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "C4", "RUF"]
+ignore = ["RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"apps/api/tests/**" = ["S101"]
+"tests/**" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["scholar", "workers"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "apps/api/src"
+files = [
+    "apps/api/src",
+    "apps/api/tests",
+    "workers",
+    "tests/workers",
+    "tests/infrastructure",
+]
+exclude = ["\\.venv", "apps/web", "apps/chrome-extension"]
+
+[tool.pytest.ini_options]
+testpaths = ["apps/api/tests", "tests/workers", "tests/infrastructure"]
+pythonpath = ["apps/api/src", "."]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.coverage.run]
+source = ["scholar"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.importlinter]
+root_package = "scholar"
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "Core never imports domain modules"
+type = "forbidden"
+source_modules = ["scholar.core"]
+forbidden_modules = ["scholar.modules"]
