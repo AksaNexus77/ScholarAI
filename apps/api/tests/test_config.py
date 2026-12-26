@@ -25,6 +25,16 @@ REQUIRED_FILE_ENV: dict[str, str] = {
     "SESSION_PEPPER": "local-dev-only-session-pepper-0123456789abcdef",
     "CSRF_SECRET": "local-dev-only-csrf-secret-fedcba9876543210",
     "SESSION_IDLE_TTL": "12h",
+    "AUTH_ACCESS_TOKEN_TTL": "15m",
+    "AUTH_REFRESH_TOKEN_TTL": "30d",
+    "EMAIL_VERIFICATION_TTL": "24h",
+    "PASSWORD_RESET_TTL": "30m",
+    "EMAIL_FROM": "noreply@example.invalid",
+    "SMTP_HOST": "localhost",
+    "SMTP_PORT": "1025",
+    "SMTP_USERNAME": "",
+    "SMTP_PASSWORD": "",
+    "SMTP_USE_TLS": "false",
     "SENTRY_ENVIRONMENT": "local",
 }
 
@@ -43,6 +53,16 @@ PRODUCTION_ENV: dict[str, str] = {
     "SESSION_PEPPER": "prod-pepper-a1b2c3d4e5f6g7h8i9j0k1l2m3",
     "CSRF_SECRET": "prod-csrf-secret-a1b2c3d4e5f6g7h8i9j0",
     "SESSION_IDLE_TTL": "12h",
+    "AUTH_ACCESS_TOKEN_TTL": "15m",
+    "AUTH_REFRESH_TOKEN_TTL": "30d",
+    "EMAIL_VERIFICATION_TTL": "24h",
+    "PASSWORD_RESET_TTL": "30m",
+    "EMAIL_FROM": "noreply@example.invalid",
+    "SMTP_HOST": "smtp.scholarai.example",
+    "SMTP_PORT": "587",
+    "SMTP_USERNAME": "smtp-user",
+    "SMTP_PASSWORD": "smtp-password",
+    "SMTP_USE_TLS": "true",
     "SENTRY_ENVIRONMENT": "production",
 }
 

@@ -26,6 +26,12 @@ def test_create_app_registers_foundation_routes(settings: Settings) -> None:
     assert {"/healthz", "/readyz"} <= paths
     openapi = app.openapi()
     assert "/api/v1/health" in openapi["paths"]
+    assert "/api/v1/auth/register" in openapi["paths"]
+    assert "/api/v1/auth/login" in openapi["paths"]
+    assert "/api/v1/auth/refresh" in openapi["paths"]
+    assert "/api/v1/auth/session" in openapi["paths"]
+    assert "/api/v1/auth/password-resets" in openapi["paths"]
+    assert "/api/v1/auth/account" in openapi["paths"]
     assert "/healthz" not in openapi["paths"]
     assert "/readyz" not in openapi["paths"]
 

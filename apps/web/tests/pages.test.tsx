@@ -23,6 +23,7 @@ import { expectNoAxeViolations } from "./axe";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 const ROUTES: Array<[string, ComponentType]> = [
