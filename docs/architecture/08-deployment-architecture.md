@@ -21,6 +21,7 @@
 | Group | Variables (examples) | Notes |
 |---|---|---|
 | Runtime | `SCHOLAR_ENV`, `SCHOLAR_LOG_LEVEL`, `SCHOLAR_BASE_URL`, `SCHOLAR_WEB_ORIGIN` | Validated enum; strict CORS/Origin. |
+| Frontend (public) | `NEXT_PUBLIC_API_BASE_URL` | Public non-secret API origin embedded in the browser bundle; web app appends `/api/v1`. Never place secrets in `NEXT_PUBLIC_*`. |
 | Database / Redis | `DATABASE_URL`, `DATABASE_APP_ROLE_URL` (or split user/password), `REDIS_URL` | App role is subject to RLS; separate migration role. |
 | Storage | `OBJECT_STORAGE_ENDPOINT`, bucket names, region, credentials reference | Local folder adapter in dev; S3-compatible in production. |
 | Auth/session | `SESSION_PEPPER`, `CSRF_SECRET`, `SESSION_IDLE_TTL` | Pepper/secret from secret manager. |
@@ -62,27 +63,30 @@ Outbound from workers/API:
 
 ## 3. Local development stack (Docker Compose)
 
-`docker-compose.yml` (proposed service names):
+`docker-compose.yml` (Model 01 implemented service names; `files`/object storage remains optional and arrives with the documents model):
 
 | Service | Image/source | Port (host) | Depends on | Purpose |
 |---|---|---|---|---|
-| `db` | PostgreSQL supported major (proposed ≥ 16) | `5432` (localhost only) | — | Source of truth; RLS; migrations run via one-shot `migrate` service/command |
-| `redis` | Redis supported major (proposed ≥ 7) | `6379` (localhost only) | — | Celery broker + rate limits |
-| `api` | built monolith image | `8000` | db, redis | FastAPI, runs `alembic upgrade head` via entry/init job (proposed `migrate` service) |
-| `worker` | **same image** | — | db, redis | Celery worker(s) for queues |
-| `scheduler` | **same image** | — | db, redis | Celery Beat (single) |
-| `web` | `apps/web` build | `3000` | api | Next.js dashboard |
-| `files` | local folder or MinIO (optional) | — | — | Local document/snapshot storage; dev-only credentials |
+| `db` | `postgres:16-alpine` | `127.0.0.1:5432` | — | Source of truth; RLS; named volume; init script creates `NOBYPASSRLS` `scholar_app` role; `pg_isready` healthcheck |
+| `redis` | `redis:7-alpine` | `127.0.0.1:6379` | — | Celery broker + rate limits; named volume; AOF + `noeviction`; `redis-cli ping` healthcheck |
+| `migrate` | `scholarai-backend:local` (same backend image) | — | db (healthy) | One-shot `alembic upgrade head`; app services wait for successful completion |
+| `api` | `scholarai-backend:local` | `127.0.0.1:8000` | db, redis, migrate | FastAPI (`python -m scholar.main`); `/healthz` healthcheck |
+| `worker` | **same backend image** | — | db, redis, migrate | Celery worker(s) for queues |
+| `scheduler` | **same backend image** | — | db, redis, migrate | Celery Beat (single replica) |
+| `web` | `apps/web` build (`infrastructure/docker/web.Dockerfile`) | `127.0.0.1:3000` | api (healthy) | Next.js standalone dashboard; build arg `NEXT_PUBLIC_API_BASE_URL` |
+| `files` | local folder or MinIO (future/optional) | — | — | Local document/snapshot storage; dev-only credentials |
 
-- `docker compose up` (PDF) brings up the stack from a clean clone after `.env` is copied/created with local-only values.
-- Seed script creates roles (`student`, `admin`), field taxonomy seed, demo account(s) and synthetic data; no real documents.
+- All published host ports bind to `127.0.0.1` only; `worker`, `scheduler`, and `migrate` publish none. No source code is bind-mounted; only the PostgreSQL init SQL is mounted read-only.
+- `docker compose up --build` brings up the stack from a clean clone after `.env.example` is copied to `.env` with local-only values.
+- Static Compose/Dockerfile tests validate services, healthchecks, named volumes, port binding, non-root users, and absence of secrets. Live `docker compose up` requires Docker on the host.
+- Seed script creates roles (`student`, `admin`), field taxonomy seed, demo account(s) and synthetic data; no real documents. Not implemented in Model 01.
 - The fake portal for extension/e2e tests is a separate test-only service or fixture server, never a real portal.
 - Dev credentials are local-only and must be clearly marked non-production.
 
 ## 4. Container and process design
 
-- **Image:** multi-stage build; Python version pinned; run as non-root user; read-only root filesystem where possible; no build tools/secrets in final image; healthcheck; deterministic lockfile-based dependency install.
-- **Web image:** Next.js production build; no server secrets in browser bundles (`NEXT_PUBLIC_*` contains non-secret origins only).
+- **Image:** multi-stage build; Python version pinned (`python:3.13-slim`); run as non-root user (`UID/GID 10001`); read-only root filesystem where possible; no build tools/secrets in final image; healthcheck; deterministic dependency install from pinned `pyproject.toml` versions. `.dockerignore` excludes `.git`, `.venv`, `.env*`, and local artifacts.
+- **Web image:** Next.js production build (`node:20-alpine`, `npm ci` from lockfile, standalone output, non-root `UID/GID 10001`); no server secrets in browser bundles (`NEXT_PUBLIC_*` contains non-secret origins only).
 - **Process split:** same image for `api`, `worker`, `scheduler`; command differs; no API/worker code skew.
 - **Graceful shutdown:** API drains in-flight requests; Celery workers finish/requeue on `SIGTERM` (`acks_late`, visibility/ack settings) so interrupted tasks resume via lease expiry; scheduler pod replaced only with one replica.
 - **Resource limits:** container CPU/memory; parser/OCR steps bounded; Playwright (if enabled for public JS pages) runs only in workers with memory/time limits.

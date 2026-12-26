@@ -67,11 +67,12 @@ files = [
     "apps/api/tests",
     "workers",
     "tests/workers",
+    "tests/infrastructure",
 ]
 exclude = ["\\.venv", "apps/web", "apps/chrome-extension"]
 
 [tool.pytest.ini_options]
-testpaths = ["apps/api/tests", "tests/workers"]
+testpaths = ["apps/api/tests", "tests/workers", "tests/infrastructure"]
 pythonpath = ["apps/api/src", "."]
 addopts = "-ra --strict-markers --strict-config"
 
