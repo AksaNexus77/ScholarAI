@@ -11,6 +11,7 @@ from fastapi import APIRouter
 from scholar.modules.documents.api.router import router as documents_router
 from scholar.modules.identity.api.router import router as auth_router
 from scholar.modules.profiles.api.academic_router import router as academic_router
+from scholar.modules.profiles.api.completion_router import router as completion_router
 from scholar.modules.profiles.api.field_router import router as fields_router
 from scholar.modules.profiles.api.language_router import router as language_router
 from scholar.modules.profiles.api.professional_router import router as professional_router
@@ -23,6 +24,7 @@ router.include_router(fields_router)
 router.include_router(language_router)
 router.include_router(professional_router)
 router.include_router(academic_router)
+router.include_router(completion_router)
 router.include_router(profiles_router)
 
 
