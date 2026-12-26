@@ -179,6 +179,16 @@ class Settings(BaseSettings):
     session_pepper: SecretStr
     csrf_secret: SecretStr
     session_idle_ttl: timedelta
+    auth_access_token_ttl: timedelta
+    auth_refresh_token_ttl: timedelta
+    email_verification_ttl: timedelta
+    password_reset_ttl: timedelta
+    email_from: str
+    smtp_host: str
+    smtp_port: int
+    smtp_username: SecretStr | None = None
+    smtp_password: SecretStr | None = None
+    smtp_use_tls: bool
     extension_token_ttl: timedelta | None = None
     llm_api_key: SecretStr | None = None
     search_api_key: SecretStr | None = None
@@ -248,6 +258,56 @@ class Settings(BaseSettings):
         if seconds < _SESSION_IDLE_MIN_SECONDS or seconds > _SESSION_IDLE_MAX_SECONDS:
             raise ValueError("SESSION_IDLE_TTL must be between 5m and 24h.")
         return parsed
+
+    @field_validator(
+        "auth_access_token_ttl",
+        "auth_refresh_token_ttl",
+        "email_verification_ttl",
+        "password_reset_ttl",
+        mode="before",
+    )
+    @classmethod
+    def _validate_auth_duration(cls, value: object, info: ValidationInfo) -> object:
+        name = str(info.field_name or "auth duration").upper()
+        parsed = _parse_duration_seconds(name, value, required=True)
+        if parsed is None:
+            raise ValueError(f"{name} is required.")
+        seconds = int(parsed.total_seconds())
+        if name == "AUTH_ACCESS_TOKEN_TTL" and seconds > 15 * 60:
+            raise ValueError("AUTH_ACCESS_TOKEN_TTL must not exceed 15m.")
+        if name == "AUTH_REFRESH_TOKEN_TTL" and seconds > 30 * 86400:
+            raise ValueError("AUTH_REFRESH_TOKEN_TTL must not exceed 30d.")
+        return parsed
+
+    @field_validator("email_from", mode="after")
+    @classmethod
+    def _validate_email_from(cls, value: str) -> str:
+        normalized = value.strip()
+        if normalized.count("@") != 1 or normalized.startswith("@") or normalized.endswith("@"):
+            raise ValueError("EMAIL_FROM must be a valid sender address.")
+        return normalized
+
+    @field_validator("smtp_host", mode="after")
+    @classmethod
+    def _validate_smtp_host(cls, value: str) -> str:
+        host = value.strip()
+        if not host or any(character.isspace() for character in host):
+            raise ValueError("SMTP_HOST must be a hostname without whitespace.")
+        return host
+
+    @field_validator("smtp_port", mode="after")
+    @classmethod
+    def _validate_smtp_port(cls, value: int) -> int:
+        if value < 1 or value > 65535:
+            raise ValueError("SMTP_PORT must be between 1 and 65535.")
+        return value
+
+    @field_validator("smtp_username", "smtp_password", mode="before")
+    @classmethod
+    def _empty_optional_smtp_secret_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
 
     @field_validator("extension_token_ttl", mode="before")
     @classmethod
@@ -386,6 +446,10 @@ class Settings(BaseSettings):
                 )
             if self.sentry_environment == "local":
                 raise ValueError("SENTRY_ENVIRONMENT must not be local in production.")
+            if _is_local_host(urlsplit(f"tcp://{self.smtp_host}").hostname):
+                raise ValueError("SMTP_HOST must not point to a local host in production.")
+            if not self.smtp_use_tls:
+                raise ValueError("SMTP_USE_TLS must be true in production.")
         return self
 
     @property
