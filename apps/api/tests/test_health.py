@@ -32,6 +32,8 @@ def test_create_app_registers_foundation_routes(settings: Settings) -> None:
     assert "/api/v1/auth/session" in openapi["paths"]
     assert "/api/v1/auth/password-resets" in openapi["paths"]
     assert "/api/v1/auth/account" in openapi["paths"]
+    assert "/api/v1/documents" in openapi["paths"]
+    assert "/api/v1/documents/{document_id}/download-url" in openapi["paths"]
     assert "/healthz" not in openapi["paths"]
     assert "/readyz" not in openapi["paths"]
 
