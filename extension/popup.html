@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ScholarAI Assistant</title>
+    <style>
+      body { font-family: system-ui, sans-serif; width: 320px; margin: 12px; color: #111; }
+      h1 { font-size: 15px; margin: 0 0 8px; }
+      button { padding: 6px 10px; margin: 4px 4px 4px 0; }
+      .muted { color: #555; font-size: 12px; }
+      .status { font-size: 12px; margin: 8px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>ScholarAI Assistant</h1>
+    <p class="status" id="status">Checking connection…</p>
+    <button id="connect">Connect to ScholarAI</button>
+    <button id="disconnect">Disconnect</button>
+    <p class="muted">
+      This extension never reads passwords, never bypasses CAPTCHA/OTP or identity
+      verification, never collects browsing history, and never submits an
+      application automatically. Form filling is explicit and user-approved.
+    </p>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "ScholarAI Assistant",
+  "version": "1.0.0",
+  "description": "Assists students with authorized scholarship forms. Never submits automatically and never collects passwords.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://api.scholarai.example/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "ScholarAI Assistant",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.scholarai.example/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "minimum_chrome_version": "116"
+}
