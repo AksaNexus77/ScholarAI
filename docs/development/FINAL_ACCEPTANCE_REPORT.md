@@ -44,7 +44,8 @@ blocking problems. `MODELS 01–10: AUDIT PASSED`.
 | 16 Application Prep | model/16-application-prep | 68e75e0 | genuine-data-only drafts (origins), checklist/progress, immutable hash-bound versions, append-only | 4 |
 | 17 Approval/Control | model/17-approval-control | fa849d7 | exact-version single-use 24h approval, void on material change, state machine, submit=unconfirmed (no fabrication) | 6 |
 | 18 Chrome Extension | model/18-chrome-extension | 94b3804 | MV3 minimal permissions, background/popup/content, no auto-submit/password/captcha/history; manifest+invariants tests | 5 |
-| 19 Dashboard | model/19-dashboard | 2fd335d | real owner-scoped aggregation API (overview/matches/applications/notifications/agents/browser), empty states; **dashboard UI for newer workflows still placeholder** (apps/web exists) | 3 |
+| 19 Dashboard | model/19-dashboard | 2fd335d | real owner-scoped aggregation API (overview/matches/applications/notifications/agents/browser), empty states | 3 |
+| 19 Dashboard UI | develop | 63cfbd4 | Next.js dashboard + matches/applications/agents section pages consuming the real `/dashboard/*` API; loading/error/empty states; dashboard test | typecheck clean (vitest runner blocked by pre-existing tooling) |
 | 20 Notifications | model/20-notifications | 54b2ad1 | dedup, preferences/gating, read state, admin create; worker task + beat entry registered | 6 (+worker) |
 | 21 Testing & Security | model/21-testing-security | ae88d6d | security/regression suite (401/403/injection/submission invariant/supply-chain), security report | 5 |
 | 22 Deployment | model/22-deployment | 6f2ab31 | CI workflow, prod compose override, runbook, readiness checklist, static readiness tests | 6 |
@@ -116,14 +117,17 @@ run is needed to obtain a genuinely green result.
 ## Remaining blockers / not tested
 
 - **GitHub Actions**: a prior run failed at checkout (merge ref not found);
-  re-run needed for a green result. The workflow itself is hardened.
+  re-run needed for a green result. The workflow itself is hardened
+  (`6adb6df`, `workflow_dispatch`). Separately, the **frontend vitest runner** is
+  broken in this environment by a pre-existing `magic-string`/`vitest` ESM
+  resolution failure (the untouched `pages.test.tsx` fails identically), so
+  frontend tests could not execute here; frontend `tsc --noEmit` is clean.
 - PostgreSQL/Redis/Docker runtime verification, live Celery/beat, real LLM/
-  portals/browser, and the Next.js dashboard UI for newer workflows
-  (`apps/web` exists but newer-workflow dashboard pages remain placeholders).
+  portals/browser.
 - Submission confirmation adapter (submissions remain `unconfirmed` without it).
 - Reconciling `main` (11–21 via wrong-target PRs) with `develop` (11–22) is a
-  maintainer decision; I integrated 11–22 into `develop` and did not alter
-  `main` or rewrite history.
+  maintainer decision; I integrated 11–22 and built the dashboard UI on
+  `develop` (63cfbd4) and did not alter `main` or rewrite history.
 
 ## Anything that could not be tested
 

@@ -28,7 +28,7 @@ in-process ASGI (no PostgreSQL/Redis/Docker).
 | 16 | Application Preparation | model/16-application-prep | 68e75e0 | Implemented / Tests Passed | Genuine-data drafts, versions, checklist/progress |
 | 17 | Approval & Application Control | model/17-approval-control | fa849d7 | Implemented / Tests Passed | Exact-version approval, single-use, void on change; submit = unconfirmed (no adapter) |
 | 18 | Chrome Extension | model/18-chrome-extension | 94b3804 | Implemented / Tests Passed (manifest+invariants) | MV3 built; not loaded in a browser (N/T) |
-| 19 | Student Dashboard | model/19-dashboard | 2fd335d | Implemented (backend) / Tests Passed | Real-data aggregation API; **frontend UI NOT built** (no Next.js app in repo) — documented limitation |
+| 19 | Student Dashboard | model/19-dashboard + develop | 2fd335d / 63cfbd4 | Implemented (backend + UI) / Tests Passed (backend) / typecheck clean (web) | Real-data aggregation API + Next.js dashboard + matches/applications/agents pages consuming `/dashboard/*`; vitest runner blocked by pre-existing tooling (pages.test.tsx fails identically) |
 | 20 | Notifications & Tracking | model/20-notifications | 54b2ad1 | Implemented / Tests Passed | Dedup, preferences, read state; worker task + beat registered (live Redis N/T) |
 | 21 | Testing & Security | model/21-testing-security | ae88d6d | Implemented / Tests Passed | Security/regression suite + report; full suite 220 passed |
 | 22 | Deployment | model/22-deployment | 6f2ab31 (+6adb6df CI/mypy fixes) | Implemented (artifacts) / Tests Passed; PR #44 open | CI, prod compose, runbook, checklist, readiness tests; **deployment NOT executed** (N/T) |
@@ -48,7 +48,10 @@ in-process ASGI (no PostgreSQL/Redis/Docker).
 - Real LLM providers, external scholarship sources/portals: not called
   (deterministic provider, synthetic candidates, submission unconfirmed).
 - Chrome browser execution: N/T (manifest/invariants only).
-- Next.js frontend dashboard UI: no frontend app exists in the repo → not built
+- Frontend vitest runner: broken by a pre-existing `magic-string`/`vitest`
+  ESM resolution failure (affects the pre-existing `pages.test.tsx`), so
+  frontend tests could not execute here; frontend `tsc --noEmit` is clean and
+  the dashboard UI is implemented (develop 63cfbd4).
   (Model 19 backend contract only).
 
 ## Integration
