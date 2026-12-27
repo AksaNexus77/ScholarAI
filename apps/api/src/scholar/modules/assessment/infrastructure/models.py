@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     CHAR,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Numeric,
     Text,
     UniqueConstraint,
@@ -33,6 +36,7 @@ class EligibilityAssessment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("length(input_hash) = 64", name="input_hash_length"),
         UniqueConstraint("id", "user_id"),
         Index("ix_eligibility_assessments_user_cycle", "user_id", "cycle_id"),
+        Index("ix_eligibility_assessments_assessed_at", "assessed_at"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -41,9 +45,18 @@ class EligibilityAssessment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     cycle_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("scholarship_cycles.id", ondelete="RESTRICT"), nullable=False
     )
+    assessed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
     result: Mapped[str] = mapped_column(Text, nullable=False)
     criteria: Mapped[dict[str, object]] = mapped_column(
         json_type(), nullable=False, server_default=text("'{}'")
+    )
+    missing_information: Mapped[list[dict[str, object]]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'[]'")
+    )
+    criteria_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
     )
     input_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
 
