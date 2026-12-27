@@ -22,6 +22,7 @@ from scholar.modules.profiles.infrastructure.language_repository import (
 def _factory(path: Path) -> tuple[sessionmaker[Session], Engine]:
     importlib.import_module("scholar.modules.identity.infrastructure.models")
     importlib.import_module("scholar.modules.documents.infrastructure.models")
+    importlib.import_module("scholar.modules.scholarships.infrastructure.models")
     engine = create_engine(f"sqlite:///{path}")
     Base.metadata.create_all(engine)
     return sessionmaker(bind=engine, class_=Session), engine

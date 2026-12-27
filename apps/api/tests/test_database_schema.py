@@ -22,6 +22,14 @@ MODEL_MODULES = (
     "audit",
     "admin",
 )
+
+
+def _load_models() -> None:
+    for module_name in MODEL_MODULES:
+        importlib.import_module(f"scholar.modules.{module_name}.infrastructure.models")
+    importlib.import_module(
+        "scholar.modules.scholarships.infrastructure.discovery_models"
+    )
 OWNER_TABLES = {
     "users",
     "user_roles",
@@ -61,7 +69,7 @@ def test_metadata_creates_a_portable_schema() -> None:
     _load_models()
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
-    assert len(Base.metadata.tables) == 38
+    assert len(Base.metadata.tables) == 41
     assert set(Base.metadata.tables) == (
         {
             "roles",
@@ -102,6 +110,9 @@ def test_metadata_creates_a_portable_schema() -> None:
             "agent_logs",
             "audit_logs",
             "outbox",
+            "official_sources",
+            "discovery_runs",
+            "discovery_candidates",
         }
     )
     engine.dispose()
