@@ -9,6 +9,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from scholar.modules.ai.api.router import router as ai_router
+from scholar.modules.applications.api.router import router as applications_router
 from scholar.modules.assessment.api.matching_router import router as matching_router
 from scholar.modules.assessment.api.router import router as assessment_router
 from scholar.modules.documents.api.router import router as documents_router
@@ -32,6 +33,7 @@ router.include_router(completion_router)
 router.include_router(profiles_router)
 router.include_router(assessment_router, prefix="/assessment")
 router.include_router(ai_router, prefix="/ai")
+router.include_router(applications_router, prefix="/applications")
 router.include_router(matching_router, prefix="/assessment")
 router.include_router(verification_router, prefix="/scholarships")
 
