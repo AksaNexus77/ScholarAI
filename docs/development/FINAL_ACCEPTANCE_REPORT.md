@@ -6,14 +6,25 @@ Date: 2026-12-28. Scope: complete engineering audit (01–10) and implementation
 
 ## Summary
 
-- Phase 1 (01–10) was already merged into `develop` at `4d36c5a` and green; the
-  audit found no blocking issues (baseline: 96 passed, ruff/mypy/importlinter
-  clean). `MODELS 01–10: AUDIT PASSED`.
-- Models 11–22 were **not implemented** anywhere (branches were stubs at base
-  `6b3d022`, 0 commits ahead). They were implemented one at a time on model
-  branches, each with code + tests + docs, committed and pushed.
-- Full suite: **220 passed, 0 failed**. `ruff` clean, `mypy` clean (134 files),
-  `importlinter` 1 kept / 0 broken. Migration head **0012**, **43 tables**.
+- Phase 1 (01–10) was merged into `develop` at `4d36c5a` and green; the audit
+  found no blocking issues (baseline: 96 passed, ruff/mypy/importlinter clean).
+  `MODELS 01–10: AUDIT PASSED`.
+- Models 11–22 were implemented one at a time on model branches (code + tests +
+  docs), committed and pushed. They are **now integrated into `develop`** via a
+  merge commit (`528e880`, bringing in `model/22-deployment` which stacked
+  11–22 with the CI/mypy fixes `6adb6df`).
+- Integration reality: PRs #33–#43 (models 11–21) were merged into **`main`**
+  (wrong target vs. the intended `develop` workflow); they are NOT on `develop`
+  except through the new merge above. Model 22's PR (#44) is open and its branch
+  now includes the CI/mypy fixes.
+- Full suite on `develop`: **220 passed, 0 failed**. `ruff` clean, `mypy` clean
+  (165 files incl. tests), `importlinter` 1 kept / 0 broken. Migration head
+  **0012**, **43 tables**.
+- **Not verified here**: GitHub Actions (a prior run failed at the checkout step
+  — the generated merge ref was not found, so tests did not execute, NOT that
+  they failed), Docker/Postgres/Redis runtime, live Celery/beat, real LLM/portals/
+  browser, and the Next.js dashboard UI for the newer workflows (backend
+  aggregation exists; the frontend shell is placeholder-based).
 
 ## Models 01–10 audit results
 
@@ -33,7 +44,7 @@ blocking problems. `MODELS 01–10: AUDIT PASSED`.
 | 16 Application Prep | model/16-application-prep | 68e75e0 | genuine-data-only drafts (origins), checklist/progress, immutable hash-bound versions, append-only | 4 |
 | 17 Approval/Control | model/17-approval-control | fa849d7 | exact-version single-use 24h approval, void on material change, state machine, submit=unconfirmed (no fabrication) | 6 |
 | 18 Chrome Extension | model/18-chrome-extension | 94b3804 | MV3 minimal permissions, background/popup/content, no auto-submit/password/captcha/history; manifest+invariants tests | 5 |
-| 19 Dashboard | model/19-dashboard | 2fd335d | real owner-scoped aggregation (overview/matches/applications/notifications/agents/browser), empty states; **frontend UI NOT built** (no Next.js app) | 3 |
+| 19 Dashboard | model/19-dashboard | 2fd335d | real owner-scoped aggregation API (overview/matches/applications/notifications/agents/browser), empty states; **dashboard UI for newer workflows still placeholder** (apps/web exists) | 3 |
 | 20 Notifications | model/20-notifications | 54b2ad1 | dedup, preferences/gating, read state, admin create; worker task + beat entry registered | 6 (+worker) |
 | 21 Testing & Security | model/21-testing-security | ae88d6d | security/regression suite (401/403/injection/submission invariant/supply-chain), security report | 5 |
 | 22 Deployment | model/22-deployment | 6f2ab31 | CI workflow, prod compose override, runbook, readiness checklist, static readiness tests | 6 |
@@ -55,22 +66,30 @@ blocking problems. `MODELS 01–10: AUDIT PASSED`.
 
 a96077f (11), 85485fc (12), 1e1b599 (13), a7f6117 (14), ad05feb (15),
 68e75e0 (16), fa849d7 (17), 94b3804 (18), 2fd335d (19), 54b2ad1 (20),
-ae88d6d (21), 6f2ab31 (22). Each pushed to `model/<n>-*` off the prior model
-branch (stacked). `develop` and `main` were not modified; no force-push.
+ae88d6d (21), 6f2ab31 (22), 6adb6df (CI/mypy fixes). Models 11–21 are on
+`main` via PRs #33–#43; `develop` now includes all of 11–22 via merge
+`528e880`. `main` was not modified by me beyond those existing merges; no
+force-push or history rewrite was performed.
 
 ## Integration status
 
-PRs to `develop` are the required integration step, but `gh`/GitHub token is
-not available in this environment, so PRs were **not** created/merged. Each
-branch is pushed and self-contained (stacked so a single PR per model or a
-stacked PR series can target `develop`). This is the main remaining process
-item.
+- `develop`: **528e880** — models 11–22 integrated (merge of
+  `model/22-deployment`, which stacked 11–22 and includes `6adb6df` CI/mypy
+  fixes). This is the intended integration target and is now current.
+- `main`: `54f2ccb` — has models 11–21 via PRs #33–#43 (merged previously).
+  Model 22 is NOT on main; PR #44 remains open and now contains the CI/mypy
+  fixes.
+- The audit's note that "develop was still at Model 10" is now resolved: develop
+  includes 11–22. `main` still carries 11–21 from the earlier PRs; reconciling
+  main/develop (e.g., reverting the wrong-target merges or fast-forwarding main
+  to develop) is a maintainer decision and was not forced by me.
 
 ## Tests / static results
 
-- `pytest` (full, incl. api/workers/infrastructure/extension/deployment): **220 passed, 0 failed**.
+- `pytest` (full, incl. api/workers/infrastructure/extension/deployment):
+  **220 passed, 0 failed**.
 - `ruff check apps/api/src workers tests`: clean.
-- `mypy apps/api/src workers`: no issues (134 files).
+- `mypy` (pyproject, incl. tests): no issues (165 files).
 - `importlinter`: 1 kept, 0 broken.
 - `test_migrations.py`/schema: head 0012, 43 tables, downgrade + offline SQL verified.
 
@@ -79,23 +98,32 @@ item.
 Service-level journeys are covered by per-model tests (onboarding pieces,
 discovery→assessment→match→prepare→approve, verification evidence, notification
 dedup, approval exact-version). A fully automated HTTP "register→verify→apply→
-submit" journey is **not** run because there is no complete HTTP auth/frontend
-harness for registration in this environment; the approval/injection/401/403
-security invariants are asserted directly. Real submission is intentionally
+submit" journey is **not** run (no complete HTTP auth harness with real email
+verification in this environment); the approval/injection/401/403 security
+invariants are asserted directly. Real submission is intentionally
 `unconfirmed` (no portal adapter).
 
 ## Deployment readiness
 
-CI, prod compose override, runbook, and readiness checklist are added and
-statically tested. **No deployment was executed** (Docker/Postgres/Redis
-unavailable) → production deployment is NOT VERIFIED.
+CI workflow, prod compose override, runbook, and readiness checklist are added
+and statically tested. **No deployment was executed** (Docker/Postgres/Redis
+unavailable) → production deployment is NOT VERIFIED. A prior GitHub Actions run
+failed at the **checkout step** (merge ref not found), so its tests did not run;
+that is not evidence of test failures. The workflow was hardened (dependency
+install per job, `python -m pytest`, `mypy` via config) in `6adb6df`; a fresh
+run is needed to obtain a genuinely green result.
 
 ## Remaining blockers / not tested
 
-- Integration PRs into `develop` (no `gh`/token).
+- **GitHub Actions**: a prior run failed at checkout (merge ref not found);
+  re-run needed for a green result. The workflow itself is hardened.
 - PostgreSQL/Redis/Docker runtime verification, live Celery/beat, real LLM/
-  portals/browser, Next.js frontend dashboard UI (does not exist in repo).
+  portals/browser, and the Next.js dashboard UI for newer workflows
+  (`apps/web` exists but newer-workflow dashboard pages remain placeholders).
 - Submission confirmation adapter (submissions remain `unconfirmed` without it).
+- Reconciling `main` (11–21 via wrong-target PRs) with `develop` (11–22) is a
+  maintainer decision; I integrated 11–22 into `develop` and did not alter
+  `main` or rewrite history.
 
 ## Anything that could not be tested
 

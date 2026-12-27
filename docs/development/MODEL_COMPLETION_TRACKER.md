@@ -31,7 +31,7 @@ in-process ASGI (no PostgreSQL/Redis/Docker).
 | 19 | Student Dashboard | model/19-dashboard | 2fd335d | Implemented (backend) / Tests Passed | Real-data aggregation API; **frontend UI NOT built** (no Next.js app in repo) — documented limitation |
 | 20 | Notifications & Tracking | model/20-notifications | 54b2ad1 | Implemented / Tests Passed | Dedup, preferences, read state; worker task + beat registered (live Redis N/T) |
 | 21 | Testing & Security | model/21-testing-security | ae88d6d | Implemented / Tests Passed | Security/regression suite + report; full suite 220 passed |
-| 22 | Deployment & Production Readiness | model/22-deployment | 6f2ab31 | Implemented (artifacts) / Tests Passed | CI, prod compose, runbook, checklist; **deployment NOT executed** (N/T) |
+| 22 | Deployment | model/22-deployment | 6f2ab31 (+6adb6df CI/mypy fixes) | Implemented (artifacts) / Tests Passed; PR #44 open | CI, prod compose, runbook, checklist, readiness tests; **deployment NOT executed** (N/T) |
 
 ## Cross-cutting gates (all models)
 
@@ -53,6 +53,11 @@ in-process ASGI (no PostgreSQL/Redis/Docker).
 
 ## Integration
 
-Each model is committed on its branch and pushed. Integration into `develop`
-requires PRs; `gh`/token is unavailable in this environment, so PR creation
-was not performed. `main` was never modified.
+- `develop` is now at **528e880** and includes models **11–22** (merge of
+  `model/22-deployment`, which stacks 11–22 and the CI/mypy fix `6adb6df`).
+- `main` is at `54f2ccb` and contains models **11–21** via PRs #33–#43 (merged
+  previously, targeting main rather than develop). Model 22 is NOT on main; PR
+  #44 is open and now includes the CI/mypy fixes.
+- 01–10 were integrated into develop via PRs #20–#31.
+- No force-push or history rewrite was performed. Reconciling `main` vs
+  `develop` (the wrong-target merges on main) is a maintainer decision.

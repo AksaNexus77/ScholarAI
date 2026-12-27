@@ -4,6 +4,7 @@ on:
   push:
     branches: [develop]
   pull_request:
+  workflow_dispatch:
 
 # Do not use secrets in PRs from forks; CI runs offline with SQLite.
 permissions:
