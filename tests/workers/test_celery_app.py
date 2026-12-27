@@ -74,7 +74,10 @@ def test_celery_app_loads_settings_and_safety_defaults(settings: Settings) -> No
     assert app.conf.accept_content == ["json"]
     assert app.conf.enable_utc is True
     assert str(app.conf.timezone) == "UTC"
-    assert app.conf.beat_schedule == {}
+    from workers.schedules import BEAT_SCHEDULE
+
+    assert app.conf.beat_schedule == BEAT_SCHEDULE
+    assert "deadline-reminders" in BEAT_SCHEDULE
 
 
 @pytest.mark.parametrize(("queue", "task_name"), QUEUE_TASK_PREFIXES)
@@ -89,6 +92,16 @@ def test_system_ping_route_uses_maintenance_queue() -> None:
     from workers.tasks.system import PING_TASK_NAME
 
     assert MapRoute(TASK_ROUTES)(PING_TASK_NAME) == {"queue": "maintenance"}
+
+
+def test_notifications_task_is_registered_and_queued(settings: Settings) -> None:
+    from workers.celery_app import TASK_MODULES, TASK_ROUTES, create_celery_app
+    from workers.tasks.notifications import REMIND_TASK_NAME
+
+    assert "workers.tasks.notifications" in TASK_MODULES
+    assert MapRoute(TASK_ROUTES)(REMIND_TASK_NAME) == {"queue": "notifications"}
+    app = create_celery_app(settings, configure_logs=False)
+    assert REMIND_TASK_NAME in app.tasks
 
 
 def test_process_role_detection() -> None:

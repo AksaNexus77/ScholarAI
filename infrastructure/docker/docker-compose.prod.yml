@@ -1,0 +1,71 @@
+# Production overrides for the ScholarAI stack.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f infrastructure/docker/docker-compose.prod.yml up -d
+#
+# Security/production notes:
+# - Do NOT publish database/Redis ports; they stay on the compose network.
+# - Secrets come from the host/environment (or a secret manager), never from
+   # this file. The values here are placeholders only.
+# - Backend/worker/scheduler run read-only where the image supports it and
+#   restart on failure. Set proper resource limits in your orchestrator.
+
+services:
+  db:
+    restart: always
+    # No published ports in production.
+    ports: []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-scholar_migrator} -d ${POSTGRES_DB:-scholarai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    restart: always
+    ports: []
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    restart: always
+    # No published ports in production; front with a reverse proxy/TLS.
+    ports: []
+    environment:
+      SCHOLAR_ENV: production
+      SCHOLAR_LOG_LEVEL: INFO
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz').status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1g
+
+  worker:
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1g
+
+  scheduler:
+    restart: always
+    # Single replica: run exactly one scheduler/beat process.
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512m

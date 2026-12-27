@@ -70,6 +70,10 @@ from scholar.modules.profiles.infrastructure.professional_repository import (
     ProfessionalRecordRepository,
 )
 from scholar.modules.profiles.infrastructure.repository import ProfileRepository
+from scholar.modules.scholarships.application.discovery_service import DiscoveryService
+from scholar.modules.scholarships.infrastructure.discovery_repository import (
+    DiscoveryRepository,
+)
 
 logger = logging.getLogger("scholarai.main")
 
@@ -185,6 +189,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.professional_service = ProfessionalRecordService(ProfessionalRecordRepository())
     app.state.language_service = LanguageQualificationService(LanguageQualificationRepository())
     app.state.completion_service = CompletionService(CompletionRepository())
+    app.state.discovery_service = DiscoveryService(DiscoveryRepository())
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error_handler(
