@@ -70,7 +70,7 @@ def test_metadata_creates_a_portable_schema() -> None:
     _load_models()
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
-    assert len(Base.metadata.tables) == 42
+    assert len(Base.metadata.tables) == 43
     assert set(Base.metadata.tables) == (
         {
             "roles",
@@ -115,7 +115,8 @@ def test_metadata_creates_a_portable_schema() -> None:
             "discovery_runs",
             "discovery_candidates",
             "verification_reviews",
-        }
+        "notification_preferences",
+    }
     )
     engine.dispose()
 

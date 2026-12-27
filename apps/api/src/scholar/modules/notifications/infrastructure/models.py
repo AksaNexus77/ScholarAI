@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -16,7 +17,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from scholar.core.db import Base, CreatedAtMixin, UUIDPrimaryKeyMixin, json_type
+from scholar.core.db import Base, CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin, json_type
 
 
 class Notification(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
@@ -50,3 +51,34 @@ class Notification(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         DateTime(timezone=True), nullable=True
     )
     dedupe_key: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class NotificationPreference(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Per-user notification channel and category preferences."""
+
+    __tablename__ = "notification_preferences"
+    __table_args__ = (
+        UniqueConstraint("user_id", name="uq_notification_preferences_user"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    email_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    in_app_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    deadline_reminders: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    verification_updates: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    expired_notices: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    application_updates: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )

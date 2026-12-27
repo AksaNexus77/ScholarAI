@@ -15,6 +15,7 @@ from scholar.modules.assessment.api.matching_router import router as matching_ro
 from scholar.modules.assessment.api.router import router as assessment_router
 from scholar.modules.documents.api.router import router as documents_router
 from scholar.modules.identity.api.router import router as auth_router
+from scholar.modules.notifications.api.router import router as notifications_router
 from scholar.modules.profiles.api.academic_router import router as academic_router
 from scholar.modules.profiles.api.completion_router import router as completion_router
 from scholar.modules.profiles.api.field_router import router as fields_router
@@ -36,6 +37,7 @@ router.include_router(assessment_router, prefix="/assessment")
 router.include_router(ai_router, prefix="/ai")
 router.include_router(applications_router, prefix="/applications")
 router.include_router(approval_router, prefix="/applications")
+router.include_router(notifications_router, prefix="/notifications")
 router.include_router(matching_router, prefix="/assessment")
 router.include_router(verification_router, prefix="/scholarships")
 
