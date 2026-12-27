@@ -16,6 +16,7 @@ from scholar.modules.profiles.api.field_router import router as fields_router
 from scholar.modules.profiles.api.language_router import router as language_router
 from scholar.modules.profiles.api.professional_router import router as professional_router
 from scholar.modules.profiles.api.router import router as profiles_router
+from scholar.modules.scholarships.api.discovery_router import router as discovery_router
 
 router = APIRouter(tags=["v1"])
 router.include_router(auth_router, prefix="/auth", tags=["auth"])
@@ -26,6 +27,7 @@ router.include_router(professional_router)
 router.include_router(academic_router)
 router.include_router(completion_router)
 router.include_router(profiles_router)
+router.include_router(discovery_router, prefix="/scholarships")
 
 
 @router.get("/health", summary="Versioned API liveness")

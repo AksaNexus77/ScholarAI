@@ -27,15 +27,24 @@ MODEL_MODULES = (
     "applications",
     "browser",
     "notifications",
-    "ai",
+"ai",
     "audit",
     "admin",
 )
 
 
+def _load_discovery_metadata() -> None:
+    import importlib
+
+    importlib.import_module(
+        "scholar.modules.scholarships.infrastructure.discovery_models"
+    )
+
+
 def _load_model_metadata() -> None:
     for module_name in MODEL_MODULES:
         importlib.import_module(f"scholar.modules.{module_name}.infrastructure.models")
+    _load_discovery_metadata()
 
 
 def test_alembic_config_points_to_auth_revision() -> None:
@@ -45,8 +54,9 @@ def test_alembic_config_points_to_auth_revision() -> None:
     assert script_location is not None
     assert Path(script_location) == MIGRATIONS_DIR
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0007"]
+    assert script.get_heads() == ["0008"]
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "0008",
         "0007",
         "0006",
         "0005",
@@ -55,7 +65,7 @@ def test_alembic_config_points_to_auth_revision() -> None:
         "0002",
         "0001",
     ]
-    assert len(Base.metadata.tables) == 38
+    assert len(Base.metadata.tables) == 41
 
 
 def test_alembic_env_loads_typed_settings_and_runs_offline(
@@ -81,7 +91,10 @@ def test_alembic_env_loads_typed_settings_and_runs_offline(
     assert "ADD COLUMN grading_system" in sql
     assert "ADD COLUMN responsibilities" in sql
     assert "ADD COLUMN overall_score" in sql
-    assert len(Base.metadata.tables) == 38
+    assert "CREATE TABLE official_sources" in sql
+    assert "CREATE TABLE discovery_runs" in sql
+    assert "CREATE TABLE discovery_candidates" in sql
+    assert len(Base.metadata.tables) == 41
 
 
 def test_alembic_downgrade_generates_reversible_sql(
