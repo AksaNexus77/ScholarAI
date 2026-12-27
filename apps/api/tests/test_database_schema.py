@@ -61,11 +61,6 @@ OWNER_TABLES = {
 }
 
 
-def _load_models() -> None:
-    for module_name in MODEL_MODULES:
-        importlib.import_module(f"scholar.modules.{module_name}.infrastructure.models")
-
-
 def test_metadata_creates_a_portable_schema() -> None:
     _load_models()
     engine = create_engine("sqlite://")

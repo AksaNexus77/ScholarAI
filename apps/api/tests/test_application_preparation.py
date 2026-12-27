@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import TypedDict, cast
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -59,7 +60,35 @@ def _user(session: Session, email: str) -> uuid.UUID:
     return user.id
 
 
-def _seed(session: Session, user_id: uuid.UUID) -> tuple[ScholarshipCycle, uuid.UUID]:
+from typing import TypedDict
+
+
+class _Draft(TypedDict):
+    key: str
+    label: str
+    text: str
+    origin: str
+
+
+class _ChecklistItem(TypedDict):
+    key: str
+    label: str
+    satisfied: bool
+    missing: str | None
+
+
+class _PrepareResult(TypedDict):
+    application_id: str
+    cycle_id: str
+    status: str
+    version_number: int
+    version_hash: str
+    checklist: list[_ChecklistItem]
+    progress: dict[str, int]
+    drafts: list[_Draft]
+
+
+def _seed(session: Session, user_id: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
     profile = StudentProfile(user_id=user_id, name="Alex Student", nationality="Pakistani")
     session.add(profile)
     session.add(
@@ -97,12 +126,12 @@ def _seed(session: Session, user_id: uuid.UUID) -> tuple[ScholarshipCycle, uuid.
     return cycle.id, user_id
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]):
+def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
     app = FastAPI()
     app.include_router(applications_router, prefix="/applications")
 
     @app.exception_handler(ProblemException)
-    async def _problem(request, exc):
+    async def _problem(request, exc):  # type: ignore[no-untyped-def]  # noqa: ANN001, ARG001
         from fastapi.responses import JSONResponse
 
         return JSONResponse(
@@ -133,13 +162,13 @@ def test_prepare_creates_version_and_checklist(tmp_path: Path) -> None:
     engine.dispose()
 
     service = PreparationService(session)
-    result = service.prepare(user_id=user_id, cycle_id=cycle_id)
+    result = cast(_PrepareResult, service.prepare(user_id=user_id, cycle_id=cycle_id))
     assert result["progress"]["total"] >= 1
     assert result["version_number"] == 1
     assert len(result["version_hash"]) == 64
     # The transcript requirement is not satisfied (no documents) -> missing info.
     assert result["status"] == "missing_information"
-    doc_item = next(c for c in result["checklist"] if c["key"] == "documents")
+    doc_item = next(item for item in result["checklist"] if item["key"] == "documents")
     assert doc_item["satisfied"] is False
     engine.dispose()
 
@@ -152,7 +181,7 @@ def test_drafts_use_only_genuine_data_and_mark_origin(tmp_path: Path) -> None:
     engine.dispose()
 
     service = PreparationService(session)
-    result = service.prepare(user_id=user_id, cycle_id=cycle_id)
+    result = cast(_PrepareResult, service.prepare(user_id=user_id, cycle_id=cycle_id))
     drafts = {d["key"]: d for d in result["drafts"]}
     assert "motivation_letter" in drafts and "statement_of_purpose" in drafts
     for draft in drafts.values():
@@ -172,11 +201,11 @@ def test_versions_are_append_only(tmp_path: Path) -> None:
     engine.dispose()
 
     service = PreparationService(session)
-    first = service.prepare(user_id=user_id, cycle_id=cycle_id)
-    second = service.prepare(user_id=user_id, cycle_id=cycle_id)
+    first = cast(_PrepareResult, service.prepare(user_id=user_id, cycle_id=cycle_id))
+    second = cast(_PrepareResult, service.prepare(user_id=user_id, cycle_id=cycle_id))
     assert second["version_number"] == first["version_number"] + 1
     versions = service.versions(
-        application_id=uuid.UUID(str(first["application_id"])), user_id=user_id
+        application_id=uuid.UUID(first["application_id"]), user_id=user_id
     )
     assert len(versions) == 2
     assert versions[0]["number"] == 1 and versions[1]["number"] == 2

@@ -159,7 +159,9 @@ def test_missing_information_is_not_eligible(tmp_path: Path) -> None:
         student=_facts(gpa=None, gpa_scale=None),
     )
     assert result["result"] == "unknown"
-    assert any(item["kind"] == "eligibility" for item in result["missing_information"])
+    missing = result["missing_information"]
+    items = missing if isinstance(missing, list) else []
+    assert any(item["kind"] == "eligibility" for item in items)
     engine.dispose()
 
 
@@ -201,12 +203,12 @@ def test_overall_status_unknown_never_passes() -> None:
     assert overall_status(criteria) == "unknown"
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]):
+def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
     app = FastAPI()
     app.include_router(assessment_router, prefix="/assessment")
 
     @app.exception_handler(ProblemException)
-    async def _problem(request, exc):
+    async def _problem(request, exc):  # type: ignore[no-untyped-def]
         from fastapi.responses import JSONResponse
 
         return JSONResponse(

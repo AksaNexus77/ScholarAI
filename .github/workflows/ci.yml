@@ -24,15 +24,13 @@ jobs:
       - name: Lint (ruff)
         run: ruff check apps/api/src workers tests
       - name: Type check (mypy)
-        run: mypy apps/api/src workers
+        run: mypy
       - name: Import linter
         run: python -m importlinter
       - name: Tests (SQLite; no external services)
         env:
           TEMP: /tmp
-        run: pytest -q
-      - name: Migration head/consistency (offline SQL)
-        run: pytest apps/api/tests/test_migrations.py -q
+        run: python -m pytest -q
 
   workers:
     runs-on: ubuntu-latest
@@ -47,14 +45,20 @@ jobs:
       - name: Worker tests
         env:
           TEMP: /tmp
-        run: pytest tests/workers -q
+        run: python -m pytest tests/workers -q
 
   extension:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install --upgrade pip
+          pip install pytest==9.2.0
       - name: Extension manifest/security invariants
-        run: pytest tests/extension -q
+        run: python -m pytest tests/extension -q
 
   docker-build:
     # Build-only check; does not require a running database.
