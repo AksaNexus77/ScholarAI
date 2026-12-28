@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 
 from scholar.core.config import Settings, load_settings
 from scholar.core.db import close_db
+
+OBJECT_STORAGE_ROOT = str(Path(tempfile.gettempdir()).resolve() / "scholarai-storage")
 
 DOCUMENTED_ENV_VARS = (
     "SCHOLAR_ENV",
@@ -55,7 +59,7 @@ BASE_ENV: dict[str, str] = {
     ),
     "REDIS_URL": "redis://localhost:6379/0",
     "OBJECT_STORAGE_ENDPOINT": "http://localhost:9000",
-    "OBJECT_STORAGE_ROOT": "C:/Temp/scholarai-storage",
+    "OBJECT_STORAGE_ROOT": OBJECT_STORAGE_ROOT,
     "OBJECT_STORAGE_MAX_BYTES": "20971520",
     "SESSION_PEPPER": "local-dev-only-session-pepper-0123456789abcdef",
     "CSRF_SECRET": "local-dev-only-csrf-secret-fedcba9876543210",
