@@ -151,12 +151,12 @@ def _assess(session: Session, user_id: uuid.UUID, cycle_id: uuid.UUID) -> uuid.U
     return uuid.UUID(str(result["id"]))
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]):
+def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
     app = FastAPI()
     app.include_router(matching_router, prefix="/assessment")
 
     @app.exception_handler(ProblemException)
-    async def _problem(request, exc):
+    async def _problem(request, exc):  # type: ignore[no-untyped-def]
         from fastapi.responses import JSONResponse
 
         return JSONResponse(
@@ -295,9 +295,9 @@ def test_reevaluate_after_profile_change(tmp_path: Path) -> None:
     service = MatchingService(session)
     service.evaluate(user_id=student, assessment_id=assessment_id)
     # Change the preferred field to one the opportunity does not cover.
-    session.execute(
-        PreferredField.__table__.delete().where(PreferredField.user_id == student)
-    )
+    from sqlalchemy import delete
+
+    session.execute(delete(PreferredField).where(PreferredField.user_id == student))
     other_field = AcademicField(level="category", name="History")
     session.add(other_field)
     session.flush()

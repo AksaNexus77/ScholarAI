@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 import pytest
 from pydantic import SecretStr
 
 from scholar.core.config import ConfigurationError, Settings, load_settings
+
+OBJECT_STORAGE_ROOT = str(Path(tempfile.gettempdir()).resolve() / "scholarai-storage")
 
 REQUIRED_FILE_ENV: dict[str, str] = {
     "SCHOLAR_ENV": "local",
@@ -22,7 +25,7 @@ REQUIRED_FILE_ENV: dict[str, str] = {
     ),
     "REDIS_URL": "redis://localhost:6379/0",
     "OBJECT_STORAGE_ENDPOINT": "http://localhost:9000",
-    "OBJECT_STORAGE_ROOT": "C:/Temp/scholarai-storage",
+    "OBJECT_STORAGE_ROOT": OBJECT_STORAGE_ROOT,
     "OBJECT_STORAGE_MAX_BYTES": "20971520",
     "SESSION_PEPPER": "local-dev-only-session-pepper-0123456789abcdef",
     "CSRF_SECRET": "local-dev-only-csrf-secret-fedcba9876543210",
@@ -51,7 +54,7 @@ PRODUCTION_ENV: dict[str, str] = {
     ),
     "REDIS_URL": "rediss://redis.scholarai.example:6379/0",
     "OBJECT_STORAGE_ENDPOINT": "https://storage.scholarai.example",
-    "OBJECT_STORAGE_ROOT": "C:/Temp/scholarai-storage",
+    "OBJECT_STORAGE_ROOT": OBJECT_STORAGE_ROOT,
     "OBJECT_STORAGE_MAX_BYTES": "20971520",
     "OTEL_EXPORTER_OTLP_ENDPOINT": "https://otel.scholarai.example",
     "SESSION_PEPPER": "prod-pepper-a1b2c3d4e5f6g7h8i9j0k1l2m3",

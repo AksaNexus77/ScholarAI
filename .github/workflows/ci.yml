@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+  workflow_dispatch:
+
+# Do not use secrets in PRs from forks; CI runs offline with SQLite.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: ruff check apps/api/src workers tests
+      - name: Type check (mypy)
+        run: mypy
+      - name: Import linter
+        run: lint-imports
+      - name: Tests (SQLite; no external services)
+        env:
+          TEMP: /tmp
+        run: python -m pytest -q
+
+  workers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Worker tests
+        env:
+          TEMP: /tmp
+        run: python -m pytest tests/workers -q
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install --upgrade pip
+          pip install pytest==9.2.0
+      - name: Extension manifest/security invariants
+        run: python -m pytest tests/extension -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Tests (Vitest)
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  docker-build:
+    # Build-only check; does not require a running database.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate compose config
+        run: docker compose -f docker-compose.yml config >/dev/null
+      - name: Build backend image
+        run: docker build -f infrastructure/docker/backend.Dockerfile -t scholarai-backend:ci .

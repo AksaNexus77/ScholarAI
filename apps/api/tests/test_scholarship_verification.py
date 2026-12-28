@@ -176,7 +176,7 @@ def _api(
     app.include_router(verification_router, prefix="/scholarships")
 
     @app.exception_handler(ProblemException)
-    async def _problem(request, exc):
+    async def _problem(request, exc):  # type: ignore[no-untyped-def]
         from fastapi.responses import JSONResponse
 
         return JSONResponse(

@@ -53,12 +53,12 @@ def _user(session: Session, email: str) -> uuid.UUID:
     return user.id
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]):
+def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
     app = FastAPI()
     app.include_router(ai_router, prefix="/ai")
 
     @app.exception_handler(ProblemException)
-    async def _problem(request, exc):
+    async def _problem(request, exc):  # type: ignore[no-untyped-def]
         from fastapi.responses import JSONResponse
 
         return JSONResponse(
@@ -173,7 +173,7 @@ def test_tool_permission_enforced() -> None:
     registry = ToolRegistry()
     # A "research" grant must not allow the "explain" tool.
     denied = registry.execute(
-        ToolCall(name="explain", args={}, permission="explain"),  # type: ignore[arg-type]
+        ToolCall(name="explain", args={}, permission="explain"),
         grant="research",
     )
     assert denied.ok is False

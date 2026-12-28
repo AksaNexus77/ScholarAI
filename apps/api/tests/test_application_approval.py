@@ -103,12 +103,12 @@ def _seed(session: Session, user_id: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID, u
     return application.id, version.id, cycle.id
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]):
+def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
     app = FastAPI()
     app.include_router(approval_router, prefix="/applications")
 
     @app.exception_handler(ProblemException)
-    async def _problem(request, exc):
+    async def _problem(request, exc):  # type: ignore[no-untyped-def]
         from fastapi.responses import JSONResponse
 
         return JSONResponse(
@@ -131,7 +131,9 @@ def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]):
     return app
 
 
-def _setup(tmp_path: Path):
+def _setup(
+    tmp_path: Path,
+) -> tuple[sessionmaker[Session], uuid.UUID, uuid.UUID, uuid.UUID]:
     factory, engine = _factory(tmp_path / "a.db")
     session = factory()
     user = _user(session, "s@example.com")
