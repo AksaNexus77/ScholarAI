@@ -1,7 +1,8 @@
 # ScholarAI — Final Acceptance Report (Models 01–22)
 
-Date: 2026-12-28. Scope: complete engineering audit (01–10) and implementation
-(11–22). Repo: `AksaNexus77/ScholarAI`, working dir
+Date: 2026-12-28 (stabilization pass). Scope: engineering audit (01–10),
+implementation (11–22), and final stabilization (CI, frontend build/tests,
+documentation accuracy). Repo: `AksaNexus77/ScholarAI`, working dir
 `C:\Users\MY PC\Projects\OFYPFP\ScholarAI`.
 
 ## Summary
@@ -9,22 +10,50 @@ Date: 2026-12-28. Scope: complete engineering audit (01–10) and implementation
 - Phase 1 (01–10) was merged into `develop` at `4d36c5a` and green; the audit
   found no blocking issues (baseline: 96 passed, ruff/mypy/importlinter clean).
   `MODELS 01–10: AUDIT PASSED`.
-- Models 11–22 were implemented one at a time on model branches (code + tests +
-  docs), committed and pushed. They are **now integrated into `develop`** via a
-  merge commit (`528e880`, bringing in `model/22-deployment` which stacked
-  11–22 with the CI/mypy fixes `6adb6df`).
-- Integration reality: PRs #33–#43 (models 11–21) were merged into **`main`**
-  (wrong target vs. the intended `develop` workflow); they are NOT on `develop`
-  except through the new merge above. Model 22's PR (#44) is open and its branch
-  now includes the CI/mypy fixes.
-- Full suite on `develop`: **220 passed, 0 failed**. `ruff` clean, `mypy` clean
-  (165 files incl. tests), `importlinter` 1 kept / 0 broken. Migration head
-  **0012**, **43 tables**.
-- **Not verified here**: GitHub Actions (a prior run failed at the checkout step
-  — the generated merge ref was not found, so tests did not execute, NOT that
-  they failed), Docker/Postgres/Redis runtime, live Celery/beat, real LLM/portals/
-  browser, and the Next.js dashboard UI for the newer workflows (backend
-  aggregation exists; the frontend shell is placeholder-based).
+- Models 11–22 were implemented on model branches (code + tests + docs) and
+  are **integrated into `develop`** via merge `528e880` (bringing in
+  `model/22-deployment`, which includes Models 11–22 and the CI/mypy fixes
+  `6adb6df`).
+- Integration history: PRs #33–#43 (Models 11–21) were merged into **`main`**
+  instead of `develop`. `main` has no unique file content beyond that older
+  tree; `develop` contains Models 11–22 plus the dashboard UI and stabilization
+  fixes. A safe, non-destructive reconciliation plan is documented in
+  [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md); no merge of
+  `main`/`develop` or PR #44/#45 was performed automatically.
+- Stabilization pass (2026-12-28):
+  - Fixed the Next.js build blocker: `metadata` exports removed from four
+    `"use client"` dashboard pages and moved to Server Component `layout.tsx`
+    files (titles preserved).
+  - Fixed Vitest local/CI configuration: set
+    `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` in the Vitest test env.
+  - Fixed GitHub Actions checkout for this **SHA-256** repository:
+    `actions/checkout@v4` cannot read SHA-256 refs; all jobs now use
+    `actions/checkout@v7` (supported since v6.0.3), with `setup-python@v7`.
+  - Fixed the CI import-linter step to use the package's `lint-imports` console
+    script instead of the non-existent `python -m importlinter` entry point.
+  - Added a `frontend` CI job (clean `npm ci`, typecheck, lint, Vitest, build)
+    using `actions/setup-node@v7`.
+  - Fixed the Linux-only backend/worker test failures (`453a076` run showed
+    Windows-only `OBJECT_STORAGE_ROOT=C:/Temp/...` fails absolute-path
+    validation on Linux): test fixtures now derive an absolute temp path
+    portably.
+  - Final CI result on `develop` (commit `7581e95`): **green** — run
+    `52257212574` (push) and run `52257219025` (PR #45) completed successfully
+    for all jobs (backend, workers, extension, frontend, docker-build).
+- Local verification after fixes:
+  - Backend full suite (`pytest -q`, SQLite, including API/workers/
+    infrastructure/extension/deployment): **221 passed, 0 failed**.
+  - `ruff check apps/api/src workers tests`: clean.
+  - `mypy`: success, 0 issues in 165 source files.
+  - `import-linter` (`lint-imports`): 1 contract kept, 0 broken.
+  - Frontend (`apps/web`): clean `npm ci`; `npm run typecheck` clean;
+    `npm run lint` clean; `npm test` **27 passed** (4 files); `npm run build`
+    succeeded (20 static routes, including `/dashboard*`).
+  - Migration head **0012**, **43 tables**.
+- **Not verified here**: PostgreSQL/Redis/Docker runtime, live Celery/beat,
+  real LLM providers/portals, real browser execution of the extension, a
+  browser E2E student journey against a live API/database, production
+  deployment, and actual application submission.
 
 ## Models 01–10 audit results
 
@@ -45,12 +74,35 @@ blocking problems. `MODELS 01–10: AUDIT PASSED`.
 | 17 Approval/Control | model/17-approval-control | fa849d7 | exact-version single-use 24h approval, void on material change, state machine, submit=unconfirmed (no fabrication) | 6 |
 | 18 Chrome Extension | model/18-chrome-extension | 94b3804 | MV3 minimal permissions, background/popup/content, no auto-submit/password/captcha/history; manifest+invariants tests | 5 |
 | 19 Dashboard | model/19-dashboard | 2fd335d | real owner-scoped aggregation API (overview/matches/applications/notifications/agents/browser), empty states | 3 |
-| 19 Dashboard UI | develop | 63cfbd4 | Next.js dashboard + matches/applications/agents section pages consuming the real `/dashboard/*` API; loading/error/empty states; dashboard test | typecheck clean (vitest runner blocked by pre-existing tooling) |
+| 19 Dashboard UI | develop | 63cfbd4 (+453a076) | Next.js dashboard + matches/applications/agents pages consuming the real `/dashboard/*` API; loading/error/empty states; metadata in server layouts; Vitest env configured | typecheck/lint clean; Vitest 27 passed locally and in CI; production build green |
 | 20 Notifications | model/20-notifications | 54b2ad1 | dedup, preferences/gating, read state, admin create; worker task + beat entry registered | 6 (+worker) |
 | 21 Testing & Security | model/21-testing-security | ae88d6d | security/regression suite (401/403/injection/submission invariant/supply-chain), security report | 5 |
-| 22 Deployment | model/22-deployment | 6f2ab31 | CI workflow, prod compose override, runbook, readiness checklist, static readiness tests | 6 |
+| 22 Deployment | model/22-deployment | 6f2ab31 (+6adb6df, 453a076, 7581e95) | CI workflow (SHA-256 checkout, lint-imports, frontend job), prod compose override, runbook, readiness checklist, readiness tests; Linux-portable test storage root | 7 deployment readiness tests (included in full suite) |
 
-(Per-model counts include the model's own test file; the total suite is 220.)
+(Per-model counts include the model's own test file; the full local suite is
+221 passed after adding the CI checkout regression assertion.)
+
+## Stabilization changes (2026-12-28)
+
+- CI root cause: the repository uses Git SHA-256 object format (64-character
+  commit IDs). `actions/checkout@v4` failed with `couldn't find remote ref
+  <64-hex-sha>` before any job ran. All jobs now use `actions/checkout@v7`.
+- After checkout was fixed, the next failure was `python -m importlinter`
+  (`No module named importlinter.__main__`); replaced with the installed
+  `lint-imports` command.
+- The first successful-checkout CI run (`453a076`) passed frontend, extension,
+  and Docker-build jobs, but failed backend/worker tests on Linux because
+  test fixtures used the Windows-only absolute path
+  `C:/Temp/scholarai-storage`; changed fixtures to
+  `Path(tempfile.gettempdir()).resolve() / "scholarai-storage"`.
+- Frontend fixes were committed in `453a076`: removed `metadata` exports from
+  `"use client"` pages (`app/dashboard/{page,matches/page,applications/page,agents/page}.tsx`),
+  added `layout.tsx` metadata wrappers, and set `NEXT_PUBLIC_API_BASE_URL` in
+  `vitest.config.ts`. The earlier local Vitest failure was partly due to a
+  corrupted `node_modules`; a clean `npm ci` was required.
+- CI regression coverage: `tests/deployment/test_deployment_readiness.py`
+  asserts `lint-imports`, frontend commands, and `actions/checkout@v7`
+  (and no `@v4`).
 
 ## Files/modules changed (highlights)
 
@@ -58,78 +110,95 @@ blocking problems. `MODELS 01–10: AUDIT PASSED`.
 - `apps/api/migrations/versions/0008…0012` (discovery, verification+content, assessment enrichment, notification preferences).
 - `extension/{manifest.json,background.js,popup.html,popup.js,content.js}`
 - `workers/tasks/notifications.py`, `workers/celery_app.py`, `workers/schedules.py`
-- `tests/extension/*`, `tests/deployment/*`, `apps/api/tests/test_*` (new suites)
-- `docs/security/SECURITY_MODEL_AND_MODEL21_REPORT.md`, `docs/deployment/{DEPLOYMENT_RUNBOOK,PRODUCTION_READINESS_CHECKLIST}.md`, `docs/development/MODEL_COMPLETION_TRACKER.md`
+- `apps/web/app/dashboard/{layout,page,matches,applications,agents}/…`, `apps/web/lib/dashboard-*.ts`, `apps/web/tests/dashboard.test.tsx`, `apps/web/vitest.config.ts`
+- `tests/extension/*`, `tests/deployment/*`, `apps/api/tests/conftest.py`, `apps/api/tests/test_config.py`, `tests/workers/conftest.py`, and new API suites
+- `docs/security/SECURITY_MODEL_AND_MODEL21_REPORT.md`, `docs/deployment/{DEPLOYMENT_RUNBOOK,PRODUCTION_READINESS_CHECKLIST}.md`, `docs/development/{MODEL_COMPLETION_TRACKER,FINAL_ACCEPTANCE_REPORT,BRANCH_RECONCILIATION_PLAN}.md`
 - `.github/workflows/ci.yml`, `infrastructure/docker/docker-compose.prod.yml`
-- Supporting test-factory updates to import cross-module models (FK discovery).
 
 ## Commit SHAs / branches
 
 a96077f (11), 85485fc (12), 1e1b599 (13), a7f6117 (14), ad05feb (15),
 68e75e0 (16), fa849d7 (17), 94b3804 (18), 2fd335d (19), 54b2ad1 (20),
-ae88d6d (21), 6f2ab31 (22), 6adb6df (CI/mypy fixes). Models 11–21 are on
-`main` via PRs #33–#43; `develop` now includes all of 11–22 via merge
-`528e880`. `main` was not modified by me beyond those existing merges; no
-force-push or history rewrite was performed.
+ae88d6d (21), 6f2ab31 (22), 6adb6df (CI/mypy fixes). On `develop`:
+528e880 (merge 11–22), 1996bef / 63cfbd4 / e0bd7cd (dashboard and tracking),
+453a076 (checkout v7, lint-imports, frontend job, web metadata/Vitest fix),
+7581e95 (portable test storage root). Models 11–21 are on `main` via PRs
+#33–#43; `main` is at `54f2ccb` and was not modified by this stabilization,
+and no force-push or history rewrite was performed.
 
 ## Integration status
 
-- `develop`: **528e880** — models 11–22 integrated (merge of
-  `model/22-deployment`, which stacked 11–22 and includes `6adb6df` CI/mypy
-  fixes). This is the intended integration target and is now current.
-- `main`: `54f2ccb` — has models 11–21 via PRs #33–#43 (merged previously).
-  Model 22 is NOT on main; PR #44 remains open and now contains the CI/mypy
-  fixes.
-- The audit's note that "develop was still at Model 10" is now resolved: develop
-  includes 11–22. `main` still carries 11–21 from the earlier PRs; reconciling
-  main/develop (e.g., reverting the wrong-target merges or fast-forwarding main
-  to develop) is a maintainer decision and was not forced by me.
+- `develop`: contains Models 01–22 (merge `528e880`), the dashboard UI
+  (`63cfbd4`), and stabilization commits `453a076` and `7581e95`. This is the
+  intended integration target; PR #45 (`develop` → `main`) is open.
+- `main`: `54f2ccb` — Models 11–21 via PRs #33–#43. Model 22 and dashboard/
+  stabilization changes are NOT on `main` yet.
+- PR #44 (`model/22-deployment` → `main`) is open but redundant: its head
+  `6adb6df` is an ancestor of `develop`. Recommended to close #44 after PR #45
+  lands; not done automatically.
+- Reconciliation plan: [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md)
+  — merge `origin/main` into `develop` normally (verified conflict-free and
+  tree-identical to `develop`), push, then merge PR #45; no force-push/rebase.
 
-## Tests / static results
+## Tests / static results (local, post-fixes)
 
 - `pytest` (full, incl. api/workers/infrastructure/extension/deployment):
-  **220 passed, 0 failed**.
+  **221 passed, 0 failed** (SQLite; no external services).
 - `ruff check apps/api/src workers tests`: clean.
 - `mypy` (pyproject, incl. tests): no issues (165 files).
-- `importlinter`: 1 kept, 0 broken.
+- `lint-imports` (`import-linter`): 1 kept, 0 broken (verified locally via
+  `importlinter.cli.lint_imports_command`; CI uses the installed script).
+- Frontend: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`
+  (27 passed, 4 files), `npm run build` (20 static routes) all pass.
 - `test_migrations.py`/schema: head 0012, 43 tables, downgrade + offline SQL verified.
+
+## CI result
+
+- Run `52257212574` (push `develop`, commit `7581e95`): **success** — all jobs
+  green (backend, workers, extension, frontend, docker-build; backend includes
+  ruff, mypy, `lint-imports`, full pytest).
+- Run `52257219025` (PR #45 synchronize, commit `7581e95`): **success**.
+- Historical failure `52256480864` (`453a076`) passed checkout, frontend,
+  extension, Docker-build, ruff, mypy, and import-linter; it failed backend/
+  worker tests only on the Windows-only test storage path fixed in `7581e95`.
+- Runs `52169131098` and `52169125159` (`e0bd7cd`) failed at checkout because
+  the repository uses SHA-256 object format; fixed by `actions/checkout@v7`.
+- Documentation commits after `7581e95` trigger new runs; they change only
+  docs and do not alter the verified code state.
 
 ## End-to-end / journey results
 
 Service-level journeys are covered by per-model tests (onboarding pieces,
-discovery→assessment→match→prepare→approve, verification evidence, notification
-dedup, approval exact-version). A fully automated HTTP "register→verify→apply→
-submit" journey is **not** run (no complete HTTP auth harness with real email
-verification in this environment); the approval/injection/401/403 security
-invariants are asserted directly. Real submission is intentionally
-`unconfirmed` (no portal adapter).
+discovery→assessment→match→prepare→approve, verification evidence,
+notification dedup, approval exact-version) using HTTP TestClient and SQLite.
+Frontend dashboard pages are covered by Vitest/RTL/axe component tests and a
+production build. A fully automated browser/HTTP
+"register→verify→apply→submit" journey against live PostgreSQL/Redis is
+**not** run: those services and Docker are unavailable here. The
+approval/injection/401/403 security invariants are asserted directly. Real
+submission is intentionally `unconfirmed` (no portal adapter).
 
 ## Deployment readiness
 
 CI workflow, prod compose override, runbook, and readiness checklist are added
 and statically tested. **No deployment was executed** (Docker/Postgres/Redis
-unavailable) → production deployment is NOT VERIFIED. A prior GitHub Actions run
-failed at the **checkout step** (merge ref not found), so its tests did not run;
-that is not evidence of test failures. The workflow was hardened (dependency
-install per job, `python -m pytest`, `mypy` via config) in `6adb6df`; a fresh
-run is needed to obtain a genuinely green result.
+unavailable) → production deployment is NOT VERIFIED. See
+[DEPLOYMENT_RUNBOOK.md](../deployment/DEPLOYMENT_RUNBOOK.md) and
+[PRODUCTION_READINESS_CHECKLIST.md](../deployment/PRODUCTION_READINESS_CHECKLIST.md).
 
 ## Remaining blockers / not tested
 
-- **GitHub Actions**: a prior run failed at checkout (merge ref not found);
-  re-run needed for a green result. The workflow itself is hardened
-  (`6adb6df`, `workflow_dispatch`). Separately, the **frontend vitest runner** is
-  broken in this environment by a pre-existing `magic-string`/`vitest` ESM
-  resolution failure (the untouched `pages.test.tsx` fails identically), so
-  frontend tests could not execute here; frontend `tsc --noEmit` is clean.
 - PostgreSQL/Redis/Docker runtime verification, live Celery/beat, real LLM/
-  portals/browser.
+  portals/browser extension execution.
+- Browser E2E student journey against a live API/PostgreSQL (no such harness
+  exists; runtime services unavailable here).
 - Submission confirmation adapter (submissions remain `unconfirmed` without it).
 - Reconciling `main` (11–21 via wrong-target PRs) with `develop` (11–22) is a
-  maintainer decision; I integrated 11–22 and built the dashboard UI on
-  `develop` (63cfbd4) and did not alter `main` or rewrite history.
+  maintainer decision; see [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md).
+  PR #44/#45 remain open and unmixed by this pass.
 
 ## Anything that could not be tested
 
 See the per-item [N/T] markers in the readiness checklist and the security
-report's runtime-limitations section. Nothing incomplete is described as complete.
+report's runtime-limitations section. Nothing incomplete is described as
+complete.

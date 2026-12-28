@@ -36,8 +36,11 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [ ] Live worker/beat execution against Redis verified. [N/T]
 
 ## CI/CD
-- [x] `.github/workflows/ci.yml` (lint, typecheck, import-linter, tests,
-   worker/extension tests, compose config + backend image build).
+- [x] `.github/workflows/ci.yml` (SHA-256-safe `actions/checkout@v7`; ruff,
+  mypy, `lint-imports`; full pytest; worker/extension tests; frontend
+  typecheck/lint/Vitest/build; compose config + backend image build).
+- [x] CI green on `develop` (run `52257212574`, commit `7581e95`) and PR #45
+  run `52257219025`.
 - [ ] Branch protection / required reviewers configured. [N/T] (never bypass)
 
 ## Security
@@ -47,11 +50,14 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [ ] Container image vulnerability scan. [N/T]
 
 ## Frontend / extension
-- [ ] Next.js frontend build/deploy (no frontend app exists in the repo). [N/T]
+- [x] Next.js frontend typecheck, lint, Vitest (27 tests) and production build
+  verified locally and in CI (20 static routes).
+- [ ] Next.js production deployment smoke-tested. [N/T]
 - [x] Chrome extension manifest/security invariants tested.
 
 ## Final acceptance
-- [ ] Full suite green in CI (currently 214 passed locally on SQLite).
+- [x] Full suite green in CI (`52257212574`, commit `7581e95`; 221 local
+  SQLite tests plus frontend checks).
 - [ ] Production deployment performed and smoke-tested. [N/T]
 - [ ] Restore drill and rollback rehearsed. [N/T]
 
