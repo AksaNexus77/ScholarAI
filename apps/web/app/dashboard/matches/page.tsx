@@ -3,8 +3,6 @@
 import { useMatches } from "@/lib/dashboard-hooks";
 import { PageHeader } from "@/components/page-header";
 
-export const metadata = { title: "Matches - ScholarAI" };
-
 export default function DashboardMatchesPage() {
   const state = useMatches();
 

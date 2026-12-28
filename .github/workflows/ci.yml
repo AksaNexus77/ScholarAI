@@ -14,8 +14,8 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install
@@ -27,7 +27,7 @@ jobs:
       - name: Type check (mypy)
         run: mypy
       - name: Import linter
-        run: python -m importlinter
+        run: lint-imports
       - name: Tests (SQLite; no external services)
         env:
           TEMP: /tmp
@@ -36,8 +36,8 @@ jobs:
   workers:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: |
@@ -51,8 +51,8 @@ jobs:
   extension:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: |
@@ -61,11 +61,36 @@ jobs:
       - name: Extension manifest/security invariants
         run: python -m pytest tests/extension -q
 
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Tests (Vitest)
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+        run: npm test
+      - name: Build
+        run: npm run build
+
   docker-build:
     # Build-only check; does not require a running database.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate compose config
         run: docker compose -f docker-compose.yml config >/dev/null
       - name: Build backend image

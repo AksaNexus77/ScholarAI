@@ -13,8 +13,6 @@ type Status =
   | { state: "ready"; data: DashboardOverview }
   | { state: "error"; message: string };
 
-export const metadata = { title: "Dashboard - ScholarAI" };
-
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="surface-card">

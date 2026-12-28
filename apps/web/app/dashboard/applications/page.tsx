@@ -3,8 +3,6 @@
 import { useApplications } from "@/lib/dashboard-hooks";
 import { PageHeader } from "@/components/page-header";
 
-export const metadata = { title: "Applications - ScholarAI" };
-
 export default function DashboardApplicationsPage() {
   const state = useApplications();
 

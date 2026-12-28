@@ -45,8 +45,26 @@ def test_no_real_secrets_in_repo_artifacts() -> None:
 
 def test_ci_runs_core_checks() -> None:
     text = _read(CI)
-    for step in ("ruff check", "mypy", "importlinter", "pytest", "docker build"):
+    for step in (
+        "ruff check",
+        "mypy",
+        "lint-imports",
+        "pytest",
+        "npm ci",
+        "npm run typecheck",
+        "npm run lint",
+        "npm test",
+        "npm run build",
+        "docker build",
+    ):
         assert step in text, f"CI missing step: {step}"
+
+
+def test_ci_checkout_supports_sha256_repositories() -> None:
+    # This repository uses SHA-256 object format; checkout < v6.0.3 fails.
+    text = _read(CI)
+    assert "actions/checkout@v7" in text
+    assert "actions/checkout@v4" not in text
 
 
 def test_runbook_does_not_claim_deployment_verified() -> None:

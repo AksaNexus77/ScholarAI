@@ -3,8 +3,6 @@
 import { useAgentActivity } from "@/lib/dashboard-hooks";
 import { PageHeader } from "@/components/page-header";
 
-export const metadata = { title: "AI Activity - ScholarAI" };
-
 export default function DashboardAgentsPage() {
   const state = useAgentActivity();
 
