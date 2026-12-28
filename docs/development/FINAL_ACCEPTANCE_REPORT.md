@@ -14,12 +14,18 @@ documentation accuracy). Repo: `AksaNexus77/ScholarAI`, working dir
   are **integrated into `develop`** via merge `528e880` (bringing in
   `model/22-deployment`, which includes Models 11–22 and the CI/mypy fixes
   `6adb6df`).
-- Integration history: PRs #33–#43 (Models 11–21) were merged into **`main`**
-  instead of `develop`. `main` has no unique file content beyond that older
-  tree; `develop` contains Models 11–22 plus the dashboard UI and stabilization
-  fixes. A safe, non-destructive reconciliation plan is documented in
-  [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md); no merge of
-  `main`/`develop` or PR #44/#45 was performed automatically.
+- Integration completed on 2026-12-28: PR #45 (`develop` → `main`) was merged
+  as `8b6ab957cfdeb27728e8752250db2aa02206fad61f6e9db24ce69bcc6363a9d1`
+  (bringing Models 01–22, dashboard UI, stabilization fixes, and docs to
+  `main`) and PR #44 (`model/22-deployment` → `main`) was also merged/closed
+  (head `6adb6df` was already included via `528e880`). Both PRs are closed.
+  At integration completion `main` is 18 commits ahead of `develop` with 0
+  commits missing from `main` and the same tree; see
+  [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md).
+- **Verdict: IMPLEMENTED BUT VERIFICATION INCOMPLETE** — all 22 models are
+  documented as implemented and integrated, both outstanding PRs are merged,
+  and CI is green; production runtime and external-integration verification
+  below remain outstanding.
 - Stabilization pass (2026-12-28):
   - Fixed the Next.js build blocker: `metadata` exports removed from four
     `"use client"` dashboard pages and moved to Server Component `layout.tsx`
@@ -37,9 +43,11 @@ documentation accuracy). Repo: `AksaNexus77/ScholarAI`, working dir
     Windows-only `OBJECT_STORAGE_ROOT=C:/Temp/...` fails absolute-path
     validation on Linux): test fixtures now derive an absolute temp path
     portably.
-  - Final CI result on `develop` (commit `7581e95`): **green** — run
-    `52257212574` (push) and run `52257219025` (PR #45) completed successfully
-    for all jobs (backend, workers, extension, frontend, docker-build).
+  - Final CI result on the documented integration state (commit `dfb66a0`):
+    **green** — push run `52257692977` and PR #45 run `52257700677` completed
+    successfully for all jobs (backend, workers, extension, frontend,
+    docker-build). Earlier green runs `52257212574` and `52257219025` covered
+    `7581e95`.
 - Local verification after fixes:
   - Backend full suite (`pytest -q`, SQLite, including API/workers/
     infrastructure/extension/deployment): **221 passed, 0 failed**.
@@ -54,6 +62,10 @@ documentation accuracy). Repo: `AksaNexus77/ScholarAI`, working dir
   real LLM providers/portals, real browser execution of the extension, a
   browser E2E student journey against a live API/database, production
   deployment, and actual application submission.
+- **Implementation gaps kept visible**: Model 11 has a worker ingest endpoint
+  but no scheduled/background ingestion task yet; Model 15 has the provider
+  abstraction but only a deterministic provider is implemented/exercised (no
+  verified real LLM connection).
 
 ## Models 01–10 audit results
 
@@ -65,11 +77,11 @@ blocking problems. `MODELS 01–10: AUDIT PASSED`.
 
 | Model | Branch | Commit | Highlights | Tests |
 |---|---|---|---|---|
-| 11 Discovery | model/11-discovery | a96077f | official-source registry, Master's/fully-funded filters, fingerprint dedup (in/across runs), owner-scoped API, ingest endpoint | 10 |
+| 11 Discovery | model/11-discovery | a96077f | official-source registry, Master's/fully-funded filters, fingerprint dedup (in/across runs), owner-scoped API, ingest endpoint; background/scheduled ingestion **not implemented yet** | 10 |
 | 12 Verification | model/12-verification | 85485fc | deterministic evidence, A1 rule (tuition+living from official), non-official/expired/partial states, revision increments, review queue, admin authz | 13 (incl. migration/schema) |
 | 13 Eligibility | model/13-eligibility | 1e1b599 | deterministic rules (nationality/degree/GPA/language/docs), explicit missing info, input-hash idempotency, unknown never passes | 7 |
 | 14 Matching | model/14-matching | a7f6117 | hard eligibility gate over similarity, weighted score, ranking, idempotent persistence, re-eval, preference immutability | 7 |
-| 15 AI Orchestration | model/15-ai-orchestration | ad05feb | typed tools/permissions, bounded retries/backoff, schema-shaped outputs, audit logs, idempotency, injection rejection, deterministic provider | 6 |
+| 15 AI Orchestration | model/15-ai-orchestration | ad05feb | typed tools/permissions, bounded retries/backoff, schema-shaped outputs, audit logs, idempotency, injection rejection; provider abstraction exists but only deterministic provider implemented (no real LLM call verified) | 6 |
 | 16 Application Prep | model/16-application-prep | 68e75e0 | genuine-data-only drafts (origins), checklist/progress, immutable hash-bound versions, append-only | 4 |
 | 17 Approval/Control | model/17-approval-control | fa849d7 | exact-version single-use 24h approval, void on material change, state machine, submit=unconfirmed (no fabrication) | 6 |
 | 18 Chrome Extension | model/18-chrome-extension | 94b3804 | MV3 minimal permissions, background/popup/content, no auto-submit/password/captcha/history; manifest+invariants tests | 5 |
@@ -122,23 +134,31 @@ a96077f (11), 85485fc (12), 1e1b599 (13), a7f6117 (14), ad05feb (15),
 ae88d6d (21), 6f2ab31 (22), 6adb6df (CI/mypy fixes). On `develop`:
 528e880 (merge 11–22), 1996bef / 63cfbd4 / e0bd7cd (dashboard and tracking),
 453a076 (checkout v7, lint-imports, frontend job, web metadata/Vitest fix),
-7581e95 (portable test storage root). Models 11–21 are on `main` via PRs
-#33–#43; `main` is at `54f2ccb` and was not modified by this stabilization,
-and no force-push or history rewrite was performed.
+7581e95 (portable test storage root), and
+`dfb66a0f0fc1e85c1173630c63da9b53d5e131a29bb5ac5e135d72750ff51475`
+(tracking docs + reconciliation plan). `main` is at
+`8b6ab957cfdeb27728e8752250db2aa02206fad61f6e9db24ce69bcc6363a9d1`
+(PR #45 merge of `54f2ccb` and `dfb66a0`). PR #45 and PR #44 are both
+merged/closed on 2026-12-28; no force-push or history rewrite was performed.
+Documentation-only follow-up commits may sit on top of both branches.
 
 ## Integration status
 
-- `develop`: contains Models 01–22 (merge `528e880`), the dashboard UI
-  (`63cfbd4`), and stabilization commits `453a076` and `7581e95`. This is the
-  intended integration target; PR #45 (`develop` → `main`) is open.
-- `main`: `54f2ccb` — Models 11–21 via PRs #33–#43. Model 22 and dashboard/
-  stabilization changes are NOT on `main` yet.
-- PR #44 (`model/22-deployment` → `main`) is open but redundant: its head
-  `6adb6df` is an ancestor of `develop`. Recommended to close #44 after PR #45
-  lands; not done automatically.
-- Reconciliation plan: [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md)
-  — merge `origin/main` into `develop` normally (verified conflict-free and
-  tree-identical to `develop`), push, then merge PR #45; no force-push/rebase.
+- `develop`: `dfb66a0f0fc1e85c1173630c63da9b53d5e131a29bb5ac5e135d72750ff51475`
+  — contains Models 01–22 (merge `528e880`), the dashboard UI (`63cfbd4`), and
+  stabilization commits `453a076`, `7581e95`, and `dfb66a0`.
+- `main`: `8b6ab957cfdeb27728e8752250db2aa02206fad61f6e9db24ce69bcc6363a9d1`
+  — PR #45 merge commit, containing the same tree as `develop`; Models 01–22
+  and the stabilization changes are integrated on `main`.
+- PR #45 (`develop` → `main`): **merged** (merge commit `8b6ab95`).
+- PR #44 (`model/22-deployment` → `main`): **merged/closed**; head `6adb6df`
+  was already included via `528e880` and reached `main` through PR #45, so it
+  adds no unique content.
+- Branch comparison at integration completion: `main` is 18 commits ahead of
+  `develop`, with 0 commits missing from `main`; both have the same tree.
+- [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md) is now a
+  completed historical record; no further branch merge or PR action is
+  pending.
 
 ## Tests / static results (local, post-fixes)
 
@@ -154,17 +174,21 @@ and no force-push or history rewrite was performed.
 
 ## CI result
 
-- Run `52257212574` (push `develop`, commit `7581e95`): **success** — all jobs
+- Run `52257692977` (push `develop`, commit `dfb66a0`): **success** — all jobs
   green (backend, workers, extension, frontend, docker-build; backend includes
   ruff, mypy, `lint-imports`, full pytest).
-- Run `52257219025` (PR #45 synchronize, commit `7581e95`): **success**.
+- Run `52257700677` (PR #45, commit `dfb66a0`): **success**.
+- Earlier green runs `52257212574` (push) and `52257219025` (PR #45) covered
+  `7581e95`.
 - Historical failure `52256480864` (`453a076`) passed checkout, frontend,
   extension, Docker-build, ruff, mypy, and import-linter; it failed backend/
   worker tests only on the Windows-only test storage path fixed in `7581e95`.
 - Runs `52169131098` and `52169125159` (`e0bd7cd`) failed at checkout because
   the repository uses SHA-256 object format; fixed by `actions/checkout@v7`.
-- Documentation commits after `7581e95` trigger new runs; they change only
-  docs and do not alter the verified code state.
+- `ci.yml` triggers on `develop` pushes and pull requests; the PR #45 merge
+  commit on `main` shares the exact tree tested at `dfb66a0`.
+- Documentation-only commits after `dfb66a0` do not alter the verified code
+  state.
 
 ## End-to-end / journey results
 
@@ -188,14 +212,17 @@ unavailable) → production deployment is NOT VERIFIED. See
 
 ## Remaining blockers / not tested
 
-- PostgreSQL/Redis/Docker runtime verification, live Celery/beat, real LLM/
-  portals/browser extension execution.
-- Browser E2E student journey against a live API/PostgreSQL (no such harness
-  exists; runtime services unavailable here).
+- PostgreSQL runtime/RLS/permissions/JSONB, Redis runtime, Docker Compose full
+  runtime, live Celery/Beat, real LLM provider calls, external scholarship
+  source/portal integrations, Chrome extension in a real browser, full browser
+  student journey, production deployment, and actual submission confirmation.
+- Implementation gaps: Model 11 background/scheduled discovery ingestion is
+  not implemented (worker ingest endpoint only); Model 15 provider abstraction
+  is only exercised via the deterministic provider (no verified real LLM
+  connection).
 - Submission confirmation adapter (submissions remain `unconfirmed` without it).
-- Reconciling `main` (11–21 via wrong-target PRs) with `develop` (11–22) is a
-  maintainer decision; see [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md).
-  PR #44/#45 remain open and unmixed by this pass.
+- Branch reconciliation is complete (PR #44 and PR #45 merged/closed); see
+  [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md).
 
 ## Anything that could not be tested
 

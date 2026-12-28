@@ -34,13 +34,16 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
    queue routing, and a beat entry (`deadline-reminders`).
 - [x] Worker/scheduler tests pass.
 - [ ] Live worker/beat execution against Redis verified. [N/T]
+- [ ] Scheduled/background scholarship ingestion implemented and run (Model 11
+  has API/worker ingest endpoint only).
 
 ## CI/CD
 - [x] `.github/workflows/ci.yml` (SHA-256-safe `actions/checkout@v7`; ruff,
   mypy, `lint-imports`; full pytest; worker/extension tests; frontend
   typecheck/lint/Vitest/build; compose config + backend image build).
-- [x] CI green on `develop` (run `52257212574`, commit `7581e95`) and PR #45
-  run `52257219025`.
+- [x] CI green on final documented code state (`dfb66a0`): push run
+  `52257692977` and PR #45 run `52257700677`; earlier runs `52257212574` /
+  `52257219025` covered `7581e95`.
 - [ ] Branch protection / required reviewers configured. [N/T] (never bypass)
 
 ## Security
@@ -49,6 +52,11 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [ ] Dependency vulnerability scan (pip-audit/npm audit) in CI. [N/T]
 - [ ] Container image vulnerability scan. [N/T]
 
+## AI / external integrations
+- [ ] Real LLM provider connection verified (Model 15 currently implements only
+  the deterministic provider behind the provider abstraction). [N/T]
+- [ ] External scholarship-source integrations verified. [N/T]
+
 ## Frontend / extension
 - [x] Next.js frontend typecheck, lint, Vitest (27 tests) and production build
   verified locally and in CI (20 static routes).
@@ -56,8 +64,10 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [x] Chrome extension manifest/security invariants tested.
 
 ## Final acceptance
-- [x] Full suite green in CI (`52257212574`, commit `7581e95`; 221 local
-  SQLite tests plus frontend checks).
+- [x] PR #44 and PR #45 merged/closed (2026-12-28); `develop` and `main` share
+  the integrated content (last audited SHAs: `dfb66a0` / `8b6ab95`).
+- [x] Full suite green in CI (runs `52257692977` / `52257700677` on commit
+  `dfb66a0`; 221 local SQLite tests plus frontend checks).
 - [ ] Production deployment performed and smoke-tested. [N/T]
 - [ ] Restore drill and rollback rehearsed. [N/T]
 
