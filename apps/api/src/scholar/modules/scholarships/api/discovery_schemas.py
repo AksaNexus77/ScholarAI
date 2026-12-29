@@ -42,10 +42,10 @@ class DiscoveryCandidateIngest(BaseModel):
 
     title: str = Field(min_length=1, max_length=300)
     url: str = Field(min_length=4, max_length=2000)
-    source_type: str = Field(default="other")
+    source_type: str = Field(default="other", max_length=40)
     country: str | None = Field(default=None, max_length=100)
-    degree_level: str = Field(default="unknown")
-    funding_status: str = Field(default="unknown")
+    degree_level: str = Field(default="unknown", max_length=40)
+    funding_status: str = Field(default="unknown", max_length=40)
 
 
 class IngestCandidatesRequest(BaseModel):
@@ -66,7 +66,8 @@ class OfficialSourceResponse(BaseModel):
     source_type: str
     country: str | None
     is_official: bool
-    notes: str | None
+    notes: str | None = None
+    last_verified_at: datetime | None = None
 
 
 class DiscoveryCandidateResponse(BaseModel):
@@ -84,6 +85,21 @@ class DiscoveryCandidateResponse(BaseModel):
     funding_status: CandidateFundingStatus
     scholarship_id: uuid.UUID | None
     is_duplicate: bool
+    provenance: dict[str, object] = Field(default_factory=dict)
+    last_verified_at: datetime | None = None
+
+
+class DiscoveryFailureResponse(BaseModel):
+    """A persisted ingestion failure for one candidate."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str | None
+    url: str | None
+    reason_code: str
+    message: str
+    created_at: datetime
 
 
 class DiscoveryRunResponse(BaseModel):
@@ -96,9 +112,13 @@ class DiscoveryRunResponse(BaseModel):
     query: str | None
     budget: int
     candidate_count: int
+    skipped_count: int = 0
+    failure_count: int = 0
+    error: str | None = None
     created_at: datetime
     completed_at: datetime | None
     candidates: list[DiscoveryCandidateResponse] = Field(default_factory=list)
+    failures: list[DiscoveryFailureResponse] = Field(default_factory=list)
 
 
 class DiscoveryListResponse(BaseModel):

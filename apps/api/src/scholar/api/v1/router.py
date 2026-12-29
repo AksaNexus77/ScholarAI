@@ -23,6 +23,7 @@ from scholar.modules.profiles.api.field_router import router as fields_router
 from scholar.modules.profiles.api.language_router import router as language_router
 from scholar.modules.profiles.api.professional_router import router as professional_router
 from scholar.modules.profiles.api.router import router as profiles_router
+from scholar.modules.scholarships.api.discovery_router import router as discovery_router
 from scholar.modules.scholarships.api.verification_router import router as verification_router
 
 router = APIRouter(tags=["v1"])
@@ -41,6 +42,7 @@ router.include_router(approval_router, prefix="/applications")
 router.include_router(notifications_router, prefix="/notifications")
 router.include_router(dashboard_router, prefix="/dashboard")
 router.include_router(matching_router, prefix="/assessment")
+router.include_router(discovery_router, prefix="/scholarships")
 router.include_router(verification_router, prefix="/scholarships")
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -291,6 +292,115 @@ def test_invalid_envelope_is_redacted_and_dead_lettered(
     assert "do-not-log-this" not in buffer.getvalue()
     parsed = _json_log_lines(buffer)
     assert any(line["event"] == "task.dead_lettered" for line in parsed)
+
+
+def test_research_task_is_registered_routed_and_scheduled(settings: Settings) -> None:
+    from workers.celery_app import TASK_MODULES, TASK_ROUTES, create_celery_app
+    from workers.envelope import parse_envelope
+    from workers.schedules import BEAT_SCHEDULE
+    from workers.tasks.research import DISCOVERY_TASK_NAME
+
+    assert "workers.tasks.research" in TASK_MODULES
+    assert TASK_ROUTES["workers.tasks.research.*"] == {"queue": "research"}
+    assert "discovery-refresh" in BEAT_SCHEDULE
+    assert BEAT_SCHEDULE["discovery-refresh"]["task"] == DISCOVERY_TASK_NAME
+    for payload in BEAT_SCHEDULE["discovery-refresh"]["args"]:
+        assert parse_envelope(payload)
+    app = create_celery_app(settings, configure_logs=False)
+    app.loader.import_default_modules()
+    app.finalize()
+    assert DISCOVERY_TASK_NAME in app.tasks
+
+
+def test_discovery_task_executes_fixture_run(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import importlib
+    import uuid
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session, sessionmaker
+
+    from scholar.core.db import Base
+    from scholar.modules.identity.infrastructure.models import User
+    from scholar.modules.scholarships.infrastructure.discovery_models import (
+        DiscoveryRun,
+        OfficialSource,
+    )
+    from workers.celery_app import create_celery_app
+    from workers.envelope import JobEnvelope
+    from workers.tasks import research
+    from workers.tasks.research import DISCOVERY_TASK_NAME
+
+    for module_name in (
+        "identity",
+        "profiles",
+        "documents",
+        "scholarships",
+        "assessment",
+        "applications",
+        "browser",
+        "notifications",
+        "ai",
+        "audit",
+        "admin",
+    ):
+        importlib.import_module(f"scholar.modules.{module_name}.infrastructure.models")
+    importlib.import_module("scholar.modules.scholarships.infrastructure.discovery_models")
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'research.db'}")
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, class_=Session)
+    with factory() as session:
+        user = User(email="research@example.com", password_hash="x", status="active")  # noqa: S106
+        session.add(user)
+        session.flush()
+        session.add(
+            OfficialSource(
+                domain="ex.edu",
+                source_type="university",
+                country="Pakistan",
+                is_official=True,
+            )
+        )
+        run = DiscoveryRun(user_id=user.id, status="queued", budget=5)
+        session.add(run)
+        session.commit()
+        run_id = str(run.id)
+
+    monkeypatch.setattr(research, "get_session_factory", lambda: factory)
+    app = create_celery_app(settings, configure_logs=False)
+    app.loader.import_default_modules()
+    app.finalize()
+    task = app.tasks[DISCOVERY_TASK_NAME]
+
+    envelope = JobEnvelope(
+        workflow_id="wf",
+        task_id="task-discovery",
+        idempotency_key="idem-discovery",
+        input={
+            "run_id": run_id,
+            "fixture_candidates": [
+                {
+                    "title": "Fixture Master's",
+                    "url": "https://ex.edu/fixture",
+                    "source_type": "university",
+                    "country": "Pakistan",
+                    "degree_level": "masters",
+                    "funding_status": "fully_funded",
+                }
+            ],
+        },
+    )
+    result = task.run(envelope.model_dump())
+    assert result["status"] == "succeeded"
+    assert result["candidate_count"] == 1
+    with factory() as session:
+        stored = session.get(DiscoveryRun, uuid.UUID(run_id))
+        assert stored is not None
+        assert stored.status == "completed"
+        assert stored.candidate_count == 1
+    engine.dispose()
 
 
 def test_worker_shutdown_hook_is_idempotent_and_closes_db(

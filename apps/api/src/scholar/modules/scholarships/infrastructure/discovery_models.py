@@ -17,6 +17,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     Text,
     UniqueConstraint,
     func,
@@ -59,6 +60,9 @@ class OfficialSource(UUIDPrimaryKeyMixin, Base):
         Boolean, nullable=False, server_default=text("false")
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -94,6 +98,13 @@ class DiscoveryRun(UUIDPrimaryKeyMixin, Base):
     candidate_count: Mapped[int] = mapped_column(
         nullable=False, server_default=text("0")
     )
+    skipped_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    failure_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -141,6 +152,33 @@ class DiscoveryCandidate(UUIDPrimaryKeyMixin, Base):
     is_duplicate: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
+    provenance: Mapped[dict[str, object]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'{}'")
+    )
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class DiscoveryIngestionFailure(UUIDPrimaryKeyMixin, Base):
+    """A candidate rejected during ingestion, kept for provenance and review."""
+
+    __tablename__ = "discovery_ingestion_failures"
+    __table_args__ = (
+        CheckConstraint("length(trim(reason_code)) > 0", name="reason_not_blank"),
+        Index("ix_discovery_ingestion_failures_run", "run_id"),
+    )
+
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("discovery_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reason_code: Mapped[str] = mapped_column(Text, nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

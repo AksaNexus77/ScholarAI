@@ -48,7 +48,11 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "workers.tasks.system.ping": {"queue": "maintenance"},
 }
 
-TASK_MODULES: tuple[str, ...] = ("workers.tasks.system", "workers.tasks.notifications")
+TASK_MODULES: tuple[str, ...] = (
+    "workers.tasks.system",
+    "workers.tasks.notifications",
+    "workers.tasks.research",
+)
 
 
 def resolve_process_role(argv: Sequence[str] | None = None) -> str:

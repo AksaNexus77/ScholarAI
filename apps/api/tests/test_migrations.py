@@ -54,8 +54,9 @@ def test_alembic_config_points_to_auth_revision() -> None:
     assert script_location is not None
     assert Path(script_location) == MIGRATIONS_DIR
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0012"]
+    assert script.get_heads() == ["0013"]
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "0013",
         "0012",
         "0011",
         "0010",
@@ -69,7 +70,7 @@ def test_alembic_config_points_to_auth_revision() -> None:
         "0002",
         "0001",
     ]
-    assert len(Base.metadata.tables) == 43
+    assert len(Base.metadata.tables) == 44
 
 
 def test_alembic_env_loads_typed_settings_and_runs_offline(
@@ -102,7 +103,11 @@ def test_alembic_env_loads_typed_settings_and_runs_offline(
     assert "ADD COLUMN content" in sql
     assert "ADD COLUMN missing_information" in sql
     assert "CREATE TABLE notification_preferences" in sql
-    assert len(Base.metadata.tables) == 43
+    assert "CREATE TABLE discovery_ingestion_failures" in sql
+    assert "ADD COLUMN provenance" in sql
+    assert "ADD COLUMN last_verified_at" in sql
+    assert "ADD COLUMN failure_count" in sql
+    assert len(Base.metadata.tables) == 44
 
 
 def test_alembic_downgrade_generates_reversible_sql(
