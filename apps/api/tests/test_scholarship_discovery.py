@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Generator
 from pathlib import Path
+from typing import cast
 
 import pytest
 from fastapi import FastAPI, Request
@@ -156,7 +157,8 @@ def test_validates_official_domain_url_and_source_type(settings: Settings, tmp_p
     run = service.list_run(session, run_id=run_id, user_id=user_id)
     assert run is not None
     assert run["failure_count"] == 4
-    reasons = {failure["reason_code"] for failure in run["failures"]}
+    failures = cast(list[dict[str, object]], run["failures"])
+    reasons = {failure["reason_code"] for failure in failures}
     assert reasons == {
         "source_not_official",
         "invalid_url",
@@ -215,8 +217,9 @@ def test_execute_is_idempotent_for_terminal_runs(settings: Settings, tmp_path: P
     assert second.skipped == 0
     run = service.list_run(session, run_id=run_id, user_id=user_id)
     assert run is not None
-    assert len(run["candidates"]) == 1
-    assert run["candidates"][0]["title"] == "Only"
+    candidates = cast(list[dict[str, object]], run["candidates"])
+    assert len(candidates) == 1
+    assert candidates[0]["title"] == "Only"
     engine.dispose()
 
 
@@ -285,12 +288,14 @@ def test_provenance_and_last_verified_timestamps_are_persisted(
     )
     run = service.list_run(session, run_id=run_id, user_id=user_id)
     assert run is not None
-    candidate = run["candidates"][0]
-    assert candidate["provenance"]["adapter"] == "ingest"
-    assert candidate["provenance"]["source_domain"] == "ex.edu"
-    assert candidate["provenance"]["source_id"]
-    assert candidate["provenance"]["retrieved_at"]
-    assert candidate["provenance"]["source_last_verified_at"]
+    candidates = cast(list[dict[str, object]], run["candidates"])
+    candidate = candidates[0]
+    provenance = cast(dict[str, object], candidate["provenance"])
+    assert provenance["adapter"] == "ingest"
+    assert provenance["source_domain"] == "ex.edu"
+    assert provenance["source_id"]
+    assert provenance["retrieved_at"]
+    assert provenance["source_last_verified_at"]
     assert candidate["last_verified_at"] is None
     sources = service.list_sources(session)
     assert sources[0]["last_verified_at"] is not None
@@ -314,8 +319,10 @@ def test_fixture_adapter_reports_failures_and_candidates(
     assert result.failure_count == 1
     run = service.list_run(session, run_id=run_id, user_id=user_id)
     assert run is not None
-    assert run["candidates"][0]["provenance"]["adapter"] == "fixture"
-    assert run["failures"][0]["reason_code"] == "fetch_failed"
+    candidates = cast(list[dict[str, object]], run["candidates"])
+    assert cast(dict[str, object], candidates[0]["provenance"])["adapter"] == "fixture"
+    failures = cast(list[dict[str, object]], run["failures"])
+    assert failures[0]["reason_code"] == "fetch_failed"
     engine.dispose()
 
 

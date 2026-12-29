@@ -84,6 +84,9 @@ def test_local_settings_load_and_normalize(settings: Settings) -> None:
     assert settings.scholar_log_level == "INFO"
     assert settings.session_idle_ttl.total_seconds() == 12 * 3600
     assert settings.extension_token_ttl is None
+    assert settings.llm_provider == "deterministic"
+    assert settings.llm_model == ""
+    assert settings.llm_base_url is None
     assert settings.llm_api_key is None
     assert settings.search_api_key is None
     assert settings.sentry_dsn is None
@@ -245,3 +248,64 @@ def test_extra_environment_variables_are_ignored(
     monkeypatch.setenv("UNRELATED_VARIABLE", "ignored-value")
     settings = load_settings(env_file=None)
     assert not hasattr(settings, "UNRELATED_VARIABLE")
+
+
+def test_openai_compatible_provider_requires_model_base_url_and_key(
+    base_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "openai_compatible")
+    with pytest.raises(ConfigurationError, match="LLM_MODEL"):
+        load_settings(env_file=None)
+    monkeypatch.setenv("LLM_MODEL", "example-model")
+    with pytest.raises(ConfigurationError, match="LLM_BASE_URL"):
+        load_settings(env_file=None)
+    monkeypatch.setenv("LLM_BASE_URL", "https://llm.example/v1")
+    with pytest.raises(ConfigurationError, match="LLM_API_KEY"):
+        load_settings(env_file=None)
+    monkeypatch.setenv("LLM_API_KEY", "synthetic-llm-key")
+    settings = load_settings(env_file=None)
+    assert settings.llm_provider == "openai_compatible"
+    assert settings.llm_model == "example-model"
+    assert settings.llm_base_url == "https://llm.example/v1"
+    assert settings.llm_api_key is not None
+    assert "synthetic-llm-key" not in repr(settings)
+
+
+def test_unknown_llm_provider_and_invalid_base_url_are_rejected(
+    base_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "unknown-provider")
+    with pytest.raises(ConfigurationError, match="LLM_PROVIDER"):
+        load_settings(env_file=None)
+    monkeypatch.setenv("LLM_PROVIDER", "deterministic")
+    monkeypatch.setenv("LLM_BASE_URL", "https://user:secret@llm.example/v1")
+    with pytest.raises(ConfigurationError, match="LLM_BASE_URL"):
+        load_settings(env_file=None)
+
+
+def test_production_rejects_insecure_llm_base_url(
+    base_env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _apply_env(monkeypatch, PRODUCTION_ENV)
+    monkeypatch.setenv("LLM_PROVIDER", "openai_compatible")
+    monkeypatch.setenv("LLM_MODEL", "example-model")
+    monkeypatch.setenv("LLM_API_KEY", "synthetic-llm-key")
+    monkeypatch.setenv("LLM_BASE_URL", "http://llm.scholarai.example/v1")
+    with pytest.raises(ConfigurationError, match="LLM_BASE_URL must use https"):
+        load_settings(env_file=None)
+    monkeypatch.setenv("LLM_BASE_URL", "https://localhost/v1")
+    with pytest.raises(ConfigurationError, match="LLM_BASE_URL must not point to a local host"):
+        load_settings(env_file=None)
+
+
+def test_env_example_lists_all_documented_settings_variables() -> None:
+    repo_root = Path(__file__).resolve().parents[3]
+    example_lines = (repo_root / ".env.example").read_text(encoding="utf-8").splitlines()
+    documented = {
+        line.split("=", 1)[0].strip()
+        for line in example_lines
+        if line.strip() and not line.lstrip().startswith("#") and "=" in line
+    }
+    assert {name.upper() for name in Settings.model_fields} <= documented
+    for name in ("LLM_PROVIDER", "LLM_MODEL", "LLM_BASE_URL", "LLM_API_KEY"):
+        assert name in documented

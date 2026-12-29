@@ -33,6 +33,10 @@ x-backend-environment: &backend-environment
   CSRF_SECRET: ${CSRF_SECRET:-local-dev-only-replace-with-random-value}
   SESSION_IDLE_TTL: ${SESSION_IDLE_TTL:-12h}
   EXTENSION_TOKEN_TTL: ${EXTENSION_TOKEN_TTL:-}
+  LLM_PROVIDER: ${LLM_PROVIDER:-deterministic}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_BASE_URL: ${LLM_BASE_URL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
   SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
 
 services:

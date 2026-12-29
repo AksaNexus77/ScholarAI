@@ -51,7 +51,7 @@ representations, and logs are redacted by `scholar.core.logging`.
 | `SESSION_PEPPER`, `CSRF_SECRET` | 32+ character secrets (local placeholders only) |
 | `SESSION_IDLE_TTL` | Session idle TTL such as `12h`, `30m`, or `45s` |
 | `EXTENSION_TOKEN_TTL` | Optional extension-token lifetime |
-| `LLM_API_KEY`, `SEARCH_API_KEY` | Optional owner-supplied keys |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `SEARCH_API_KEY` | Optional; provider defaults to `deterministic`, `openai_compatible` requires model, base URL, and key (HTTPS/non-local in production) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional OTLP endpoint |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Optional Sentry DSN and required environment tag |
 

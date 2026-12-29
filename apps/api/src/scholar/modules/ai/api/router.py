@@ -22,15 +22,21 @@ from scholar.modules.ai.api.schemas import (
 )
 from scholar.modules.ai.application.orchestrator import OrchestrationService, StepSpec
 from scholar.modules.ai.infrastructure.models import AgentLog, AgentTask, AgentWorkflow
-from scholar.modules.identity.public import CurrentUser, get_current_user
+from scholar.modules.identity.public import (
+    CurrentUser,
+    get_current_user,
+    require_csrf,
+)
 
 router = APIRouter(tags=["ai"])
 DB_SESSION_DEP = Annotated[Session, Depends(get_db_session)]
 CURRENT_USER_DEP = Annotated[CurrentUser, Depends(get_current_user)]
+CSRF_DEP = Annotated[None, Depends(require_csrf)]
 
 
 def _orchestrator(request: Request, session: Session) -> OrchestrationService:
-    return OrchestrationService(session)
+    provider = getattr(request.app.state, "ai_provider", None)
+    return OrchestrationService(session, provider=provider)
 
 
 def _to_status(workflow: AgentWorkflow, steps: list[AgentTask]) -> WorkflowStatusResponse:
@@ -57,6 +63,7 @@ async def start_workflow(
     request: Request,
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    csrf: CSRF_DEP,
 ) -> WorkflowStatusResponse:
     """Start an idempotent workflow (202). Replays return the original result."""
     steps = [
@@ -64,7 +71,7 @@ async def start_workflow(
             agent=step.agent,
             tool=step.tool,
             permission=step.permission,
-            input={},
+            input=step.input,
         )
         for step in payload.steps
     ]
@@ -81,7 +88,9 @@ async def start_workflow(
     session.commit()
     tasks = list(
         session.scalars(
-            select(AgentTask).where(AgentTask.workflow_id == workflow.id).order_by(AgentTask.id)
+            select(AgentTask)
+            .where(AgentTask.workflow_id == workflow.id)
+            .order_by(AgentTask.step_index, AgentTask.id)
         )
     )
     return _to_status(workflow, tasks)
@@ -102,7 +111,9 @@ async def get_workflow(
         raise ProblemException(404, "workflow_not_found", "Workflow not found.")
     tasks = list(
         session.scalars(
-            select(AgentTask).where(AgentTask.workflow_id == workflow_id).order_by(AgentTask.id)
+            select(AgentTask)
+            .where(AgentTask.workflow_id == workflow_id)
+            .order_by(AgentTask.step_index, AgentTask.id)
         )
     )
     return _to_status(workflow, tasks)
@@ -152,16 +163,12 @@ async def get_logs(
         from scholar.core.errors import ProblemException
 
         raise ProblemException(404, "workflow_not_found", "Workflow not found.")
-    tasks = list(
-        session.scalars(select(AgentTask).where(AgentTask.workflow_id == workflow_id))
-    )
+    tasks = list(session.scalars(select(AgentTask).where(AgentTask.workflow_id == workflow_id)))
     task_ids = [t.id for t in tasks]
     logs = (
         list(
             session.scalars(
-                select(AgentLog)
-                .where(AgentLog.task_id.in_(task_ids))
-                .order_by(AgentLog.created_at)
+                select(AgentLog).where(AgentLog.task_id.in_(task_ids)).order_by(AgentLog.created_at)
             )
         )
         if task_ids

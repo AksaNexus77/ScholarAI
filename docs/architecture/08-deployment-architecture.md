@@ -26,7 +26,7 @@
 | Storage | `OBJECT_STORAGE_ENDPOINT`, bucket names, region, credentials reference | Local folder adapter in dev; S3-compatible in production. |
 | Auth/session | `SESSION_PEPPER`, `CSRF_SECRET`, `SESSION_IDLE_TTL` | Pepper/secret from secret manager. |
 | Extension | `EXTENSION_TOKEN_TTL`, pairing TTL fixed 5 min | Exact token lifetime is an open decision (12). |
-| LLM/search | Provider name, model, base URL, `LLM_API_KEY` (owner-supplied), `SEARCH_API_KEY` (owner-supplied), per-user/day budgets | PDF A4; keys never logged/returned. |
+| LLM/search | `LLM_PROVIDER` (`deterministic` default, `openai_compatible` supported), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY` (owner-supplied), `SEARCH_API_KEY` (owner-supplied), per-user/day budgets | PDF A4; keys never logged/returned; production requires HTTPS non-local base URL. |
 | Email | Provider, from address, credentials reference | Provider is open (12). |
 | Observability | `OTEL_EXPORTER_OTLP_ENDPOINT`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | PII scrubbing on. |
 | Limits | Upload max bytes, page fetch limits, queue concurrency, rate limits | Defaults from docs 05/07. |

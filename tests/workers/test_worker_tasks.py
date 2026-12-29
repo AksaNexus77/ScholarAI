@@ -6,7 +6,7 @@ import io
 import json
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from celery import Celery
@@ -304,7 +304,8 @@ def test_research_task_is_registered_routed_and_scheduled(settings: Settings) ->
     assert TASK_ROUTES["workers.tasks.research.*"] == {"queue": "research"}
     assert "discovery-refresh" in BEAT_SCHEDULE
     assert BEAT_SCHEDULE["discovery-refresh"]["task"] == DISCOVERY_TASK_NAME
-    for payload in BEAT_SCHEDULE["discovery-refresh"]["args"]:
+    payloads = cast(list[dict[str, Any]], BEAT_SCHEDULE["discovery-refresh"]["args"])
+    for payload in payloads:
         assert parse_envelope(payload)
     app = create_celery_app(settings, configure_logs=False)
     app.loader.import_default_modules()

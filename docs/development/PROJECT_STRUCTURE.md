@@ -262,7 +262,7 @@ Backend, frontend, worker, and infrastructure static tests exist; integration, s
 | Storage | `OBJECT_STORAGE_ENDPOINT`; bucket/region/credential names pending | Local folder adapter in development; private S3-compatible storage in production. |
 | Auth/session | `SESSION_PEPPER`, `CSRF_SECRET`, `SESSION_IDLE_TTL` | Secrets via secret manager in production; duration format validated by config. |
 | Extension | `EXTENSION_TOKEN_TTL` | Lifetime is open decision O-09; pairing code TTL is fixed at 5 minutes. |
-| LLM / search | `LLM_API_KEY`, `SEARCH_API_KEY`; provider/model/base URL/budget names pending | Owner/user-supplied keys (A4); pending decisions O-02 and O-03. Never logged or returned. |
+| LLM / search | `LLM_PROVIDER` (`deterministic` default or `openai_compatible`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `SEARCH_API_KEY`; per-user/day budget names pending | Owner/user-supplied keys (A4); provider/model/base URL share the same names as `.env.example`. Budget names remain pending O-03. Keys are never logged or returned. |
 | Email | Names pending decision O-04 | Provider/domain not yet chosen. |
 | Observability | `OTEL_EXPORTER_OTLP_ENDPOINT`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | PII scrubbing enforced; no secrets in logs. |
 | Limits | Names pending config implementation | Upload size, fetch limits, queue concurrency, and rate limits per docs 05 and 07. |

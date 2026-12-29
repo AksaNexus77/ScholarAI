@@ -35,7 +35,7 @@ Workers reuse the existing typed settings from `apps/api/src/scholar/core/config
 | `DATABASE_URL` / `DATABASE_APP_ROLE_URL` | see `.env.example` | Migrations/readiness; workers use the app role for future DB work |
 | `SCHOLAR_ENV`, `SCHOLAR_LOG_LEVEL`, `SCHOLAR_BASE_URL`, `SCHOLAR_WEB_ORIGIN` | see `.env.example` | Shared settings and logging |
 | `SESSION_PEPPER`, `CSRF_SECRET`, `SESSION_IDLE_TTL` | see `.env.example` | Validated at startup; local placeholders only |
-| `OBJECT_STORAGE_ENDPOINT`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `SENTRY_ENVIRONMENT`, `SENTRY_DSN`, `LLM_API_KEY`, `SEARCH_API_KEY`, `EXTENSION_TOKEN_TTL` | see `.env.example` | Validated shared settings (optional values may be empty locally) |
+| `OBJECT_STORAGE_ENDPOINT`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `SENTRY_ENVIRONMENT`, `SENTRY_DSN`, `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `SEARCH_API_KEY`, `EXTENSION_TOKEN_TTL` | see `.env.example` | Validated shared settings (optional values may be empty locally; `LLM_PROVIDER` defaults to `deterministic`) |
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000` | Web build (public, non-secret) |
 
 Compose-local overrides (optional, purely for local container wiring; defaults are synthetic local-only placeholders):

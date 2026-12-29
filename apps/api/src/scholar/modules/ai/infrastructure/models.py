@@ -52,6 +52,7 @@ class AgentWorkflow(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Text, nullable=False, server_default=text("'queued'")
     )
     idempotency_key: Mapped[str] = mapped_column(Text, nullable=False)
+    untrusted_context: Mapped[str | None] = mapped_column(Text, nullable=True)
     tokens: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("0")
     )
@@ -92,6 +93,12 @@ class AgentTask(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Text, nullable=False, server_default=text("'queued'")
     )
     idempotency_key: Mapped[str] = mapped_column(Text, nullable=False)
+    input: Mapped[dict[str, object]] = mapped_column(
+        json_type(), nullable=False, server_default=text("'{}'")
+    )
+    step_index: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
     attempts: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("0")
     )

@@ -36,6 +36,7 @@ from scholar.core.logging import (
     log_exception,
     reset_request_id,
 )
+from scholar.modules.ai.application.providers import build_provider
 from scholar.modules.documents.application.service import DocumentService
 from scholar.modules.documents.infrastructure.repository import DocumentRepository
 from scholar.modules.documents.infrastructure.storage import LocalDocumentStorage
@@ -178,6 +179,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         SMTPEmailProvider(settings),
         RedisRateLimiter(settings),
     )
+    app.state.ai_provider = build_provider(settings)
     app.state.profile_service = ProfileService(ProfileRepository())
     app.state.document_service = DocumentService(
         settings,
@@ -202,9 +204,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             idempotency_key=f"discovery-{run_id}",
             input={"run_id": str(run_id), "budget": budget},
         )
-        celery_app.send_task(
-            DISCOVERY_TASK_NAME, args=[envelope.model_dump()], queue="research"
-        )
+        celery_app.send_task(DISCOVERY_TASK_NAME, args=[envelope.model_dump()], queue="research")
 
     app.state.discovery_service = DiscoveryService(
         DiscoveryRepository(), dispatcher=_dispatch_discovery_run

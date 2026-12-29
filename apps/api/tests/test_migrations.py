@@ -27,7 +27,7 @@ MODEL_MODULES = (
     "applications",
     "browser",
     "notifications",
-"ai",
+    "ai",
     "audit",
     "admin",
 )
@@ -36,9 +36,7 @@ MODEL_MODULES = (
 def _load_discovery_metadata() -> None:
     import importlib
 
-    importlib.import_module(
-        "scholar.modules.scholarships.infrastructure.discovery_models"
-    )
+    importlib.import_module("scholar.modules.scholarships.infrastructure.discovery_models")
 
 
 def _load_model_metadata() -> None:
@@ -54,8 +52,9 @@ def test_alembic_config_points_to_auth_revision() -> None:
     assert script_location is not None
     assert Path(script_location) == MIGRATIONS_DIR
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0013"]
+    assert script.get_heads() == ["0014"]
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "0014",
         "0013",
         "0012",
         "0011",
@@ -107,6 +106,9 @@ def test_alembic_env_loads_typed_settings_and_runs_offline(
     assert "ADD COLUMN provenance" in sql
     assert "ADD COLUMN last_verified_at" in sql
     assert "ADD COLUMN failure_count" in sql
+    assert "ADD COLUMN untrusted_context" in sql
+    assert "ADD COLUMN input" in sql
+    assert "ADD COLUMN step_index" in sql
     assert len(Base.metadata.tables) == 44
 
 

@@ -18,6 +18,7 @@ class StepIn(BaseModel):
     agent: str = Field(min_length=1, max_length=100)
     tool: str = Field(min_length=1, max_length=100)
     permission: Literal["research", "extract", "verify_assist", "explain", "none"]
+    input: dict[str, object] = Field(default_factory=dict)
 
 
 class WorkflowStartRequest(BaseModel):
