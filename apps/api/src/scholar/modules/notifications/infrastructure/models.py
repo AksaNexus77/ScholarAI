@@ -28,7 +28,8 @@ class Notification(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         CheckConstraint(
             "kind IN ('new_match', 'missing_document', 'missing_information', "
             "'deadline_upcoming', 'application_update', 'ready_for_approval', "
-            "'browser_connection_problem')",
+            "'browser_connection_problem', 'verification_changes', "
+            "'expired_opportunity')",
             name="kind_valid",
         ),
         UniqueConstraint("user_id", "dedupe_key"),

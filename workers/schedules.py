@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from typing import Final
 
-from workers.tasks.notifications import REMIND_TASK_NAME
+from workers.tasks.notifications import (
+    REMIND_TASK_NAME,
+    scheduled_deadline_reminder_envelope,
+)
 from workers.tasks.research import (
     DISCOVERY_TASK_NAME,
     scheduled_discovery_envelope,
@@ -18,7 +21,7 @@ BEAT_SCHEDULE: Final[dict[str, dict[str, object]]] = {
     "deadline-reminders": {
         "task": REMIND_TASK_NAME,
         "schedule": 86400,  # daily, seconds
-        "args": [{"window_days": 14}],
+        "args": [scheduled_deadline_reminder_envelope()],
         "options": {"queue": "notifications"},
     },
     "discovery-refresh": {

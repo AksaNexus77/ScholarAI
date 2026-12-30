@@ -52,8 +52,9 @@ def test_alembic_config_points_to_auth_revision() -> None:
     assert script_location is not None
     assert Path(script_location) == MIGRATIONS_DIR
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0014"]
+    assert script.get_heads() == ["0015"]
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "0015",
         "0014",
         "0013",
         "0012",
@@ -109,6 +110,7 @@ def test_alembic_env_loads_typed_settings_and_runs_offline(
     assert "ADD COLUMN untrusted_context" in sql
     assert "ADD COLUMN input" in sql
     assert "ADD COLUMN step_index" in sql
+    assert "verification_changes" in sql
     assert len(Base.metadata.tables) == 44
 
 

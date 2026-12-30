@@ -404,6 +404,141 @@ def test_discovery_task_executes_fixture_run(
     engine.dispose()
 
 
+def test_deadline_reminder_schedule_uses_valid_envelope() -> None:
+    from workers.envelope import parse_envelope
+    from workers.schedules import BEAT_SCHEDULE
+    from workers.tasks.notifications import (
+        DEFAULT_WINDOW_DAYS,
+        scheduled_deadline_reminder_envelope,
+    )
+
+    payloads = cast(list[dict[str, Any]], BEAT_SCHEDULE["deadline-reminders"]["args"])
+    assert payloads == [scheduled_deadline_reminder_envelope()]
+    for payload in payloads:
+        envelope = parse_envelope(payload)
+        assert envelope.input["window_days"] == DEFAULT_WINDOW_DAYS
+
+
+def test_deadline_reminders_query_upcoming_deadlines_idempotently(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import importlib
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session, sessionmaker
+
+    from scholar.core.db import Base
+    from scholar.modules.applications.infrastructure.models import Application
+    from scholar.modules.identity.infrastructure.models import User
+    from scholar.modules.notifications.infrastructure.models import (
+        Notification,
+        NotificationPreference,
+    )
+    from scholar.modules.scholarships.infrastructure.models import (
+        Scholarship,
+        ScholarshipCycle,
+    )
+    from workers.celery_app import create_celery_app
+    from workers.envelope import JobEnvelope
+    from workers.tasks import notifications
+    from workers.tasks.notifications import REMIND_TASK_NAME
+
+    for module_name in (
+        "identity",
+        "profiles",
+        "documents",
+        "scholarships",
+        "assessment",
+        "applications",
+        "browser",
+        "notifications",
+        "ai",
+        "audit",
+        "admin",
+    ):
+        importlib.import_module(f"scholar.modules.{module_name}.infrastructure.models")
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'reminders.db'}")
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, class_=Session)
+    now = datetime.now(UTC)
+    with factory() as session:
+        user = User(email="remind@example.com", password_hash="x", status="active")  # noqa: S106
+        muted = User(email="muted@example.com", password_hash="x", status="active")  # noqa: S106
+        session.add_all([user, muted])
+        scholarship = Scholarship(
+            name="Reminder Fixture",
+            organisation="Fixture Org",
+            country="PK",
+            official_url="https://ex.edu/scholarship",
+        )
+        session.add(scholarship)
+        session.flush()
+        upcoming = ScholarshipCycle(
+            scholarship_id=scholarship.id,
+            intake="2027",
+            deadline_at=now + timedelta(days=3),
+            timezone="UTC",
+        )
+        far = ScholarshipCycle(
+            scholarship_id=scholarship.id,
+            intake="2028",
+            deadline_at=now + timedelta(days=40),
+            timezone="UTC",
+        )
+        session.add_all([upcoming, far])
+        session.flush()
+        session.add_all(
+            [
+                Application(user_id=user.id, cycle_id=upcoming.id),
+                Application(user_id=muted.id, cycle_id=upcoming.id),
+                NotificationPreference(
+                    user_id=muted.id, in_app_enabled=True, deadline_reminders=False
+                ),
+            ]
+        )
+        session.commit()
+        upcoming_id = str(upcoming.id)
+        user_id = user.id
+        muted_id = muted.id
+
+    monkeypatch.setattr(notifications, "get_session_factory", lambda: factory)
+    app = create_celery_app(settings, configure_logs=False)
+    app.loader.import_default_modules()
+    app.finalize()
+    task = app.tasks[REMIND_TASK_NAME]
+
+    first = task.run()
+    assert first["status"] == "succeeded"
+    assert first["created"] == 1
+    assert first["deduplicated"] == 0
+    assert first["suppressed"] == 1
+
+    second = task.run()
+    assert second["created"] == 0
+    assert second["deduplicated"] == 1
+    assert second["suppressed"] == 1
+
+    with factory() as session:
+        rows = list(session.scalars(select(Notification)))
+        assert len(rows) == 1
+        assert rows[0].user_id == user_id
+        assert rows[0].user_id != muted_id
+        assert rows[0].kind == "deadline_upcoming"
+        assert rows[0].ref["cycle_id"] == upcoming_id
+
+    invalid = JobEnvelope(
+        workflow_id="wf",
+        task_id="bad-window",
+        idempotency_key="bad-window",
+        input={"window_days": 0},
+    )
+    with pytest.raises(PermanentTaskError):
+        task.run(invalid.model_dump())
+    engine.dispose()
+
+
 def test_worker_shutdown_hook_is_idempotent_and_closes_db(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
