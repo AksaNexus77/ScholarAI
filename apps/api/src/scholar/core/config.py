@@ -11,6 +11,7 @@ import re
 from datetime import timedelta
 from enum import StrEnum
 from pathlib import Path
+from typing import Literal
 from urllib.parse import SplitResult, urlsplit
 
 from pydantic import SecretStr, ValidationError, ValidationInfo, field_validator, model_validator
@@ -192,6 +193,9 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_use_tls: bool
     extension_token_ttl: timedelta | None = None
+    llm_provider: Literal["deterministic", "openai_compatible"] = "deterministic"
+    llm_model: str = ""
+    llm_base_url: str | None = None
     llm_api_key: SecretStr | None = None
     search_api_key: SecretStr | None = None
     otel_exporter_otlp_endpoint: str | None = None
@@ -335,6 +339,28 @@ class Settings(BaseSettings):
             raise ValueError("EXTENSION_TOKEN_TTL must not exceed 365d.")
         return parsed
 
+    @field_validator("llm_model", mode="after")
+    @classmethod
+    def _validate_llm_model(cls, value: str) -> str:
+        model = value.strip()
+        if model and (len(model) > 200 or any(character.isspace() for character in model)):
+            raise ValueError("LLM_MODEL must not contain whitespace or exceed 200 characters.")
+        return model
+
+    @field_validator("llm_base_url", mode="before")
+    @classmethod
+    def _empty_llm_base_url_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
+
+    @field_validator("llm_base_url", mode="after")
+    @classmethod
+    def _validate_llm_base_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return _parse_http_url("LLM_BASE_URL", value)
+
     @field_validator("llm_api_key", "search_api_key", mode="before")
     @classmethod
     def _empty_optional_secret_to_none(cls, value: object) -> object:
@@ -422,6 +448,14 @@ class Settings(BaseSettings):
         if owner.username == app.username:
             raise ValueError("DATABASE_APP_ROLE_URL must use a different role than DATABASE_URL.")
 
+        if self.llm_provider == "openai_compatible":
+            if not self.llm_model:
+                raise ValueError("LLM_MODEL is required when LLM_PROVIDER is openai_compatible.")
+            if self.llm_base_url is None:
+                raise ValueError("LLM_BASE_URL is required when LLM_PROVIDER is openai_compatible.")
+            if self.llm_api_key is None:
+                raise ValueError("LLM_API_KEY is required when LLM_PROVIDER is openai_compatible.")
+
         if self.scholar_env in {Environment.STAGING, Environment.PRODUCTION}:
             for name, secret in (
                 ("SESSION_PEPPER", self.session_pepper.get_secret_value()),
@@ -460,6 +494,11 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "OTEL_EXPORTER_OTLP_ENDPOINT must not point to a local host in production."
                 )
+            if self.llm_base_url is not None:
+                if not self.llm_base_url.startswith("https://"):
+                    raise ValueError("LLM_BASE_URL must use https in production.")
+                if _is_local_host(urlsplit(self.llm_base_url).hostname):
+                    raise ValueError("LLM_BASE_URL must not point to a local host in production.")
             if self.sentry_environment == "local":
                 raise ValueError("SENTRY_ENVIRONMENT must not be local in production.")
             if _is_local_host(urlsplit(f"tcp://{self.smtp_host}").hostname):

@@ -1,6 +1,6 @@
 # ScholarAI Workers and Infrastructure Setup
 
-> **Status:** Model 01.5 worker and local infrastructure foundation implemented under `workers/`, `infrastructure/`, and root `docker-compose.yml`. Only the minimal system health task is registered; no scholarship, OCR, AI, or notification workflows exist yet.
+> **Status:** Worker and local infrastructure foundation implemented under `workers/`, `infrastructure/`, and root `docker-compose.yml`, now including the scheduled `deadline-reminders` and `discovery-refresh` tasks. Live Redis/Celery/Beat and Docker Compose runtime remain NOT VERIFIED; see [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md).
 
 ## 1. Why Celery + Redis + Celery Beat
 
@@ -35,7 +35,7 @@ Workers reuse the existing typed settings from `apps/api/src/scholar/core/config
 | `DATABASE_URL` / `DATABASE_APP_ROLE_URL` | see `.env.example` | Migrations/readiness; workers use the app role for future DB work |
 | `SCHOLAR_ENV`, `SCHOLAR_LOG_LEVEL`, `SCHOLAR_BASE_URL`, `SCHOLAR_WEB_ORIGIN` | see `.env.example` | Shared settings and logging |
 | `SESSION_PEPPER`, `CSRF_SECRET`, `SESSION_IDLE_TTL` | see `.env.example` | Validated at startup; local placeholders only |
-| `OBJECT_STORAGE_ENDPOINT`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `SENTRY_ENVIRONMENT`, `SENTRY_DSN`, `LLM_API_KEY`, `SEARCH_API_KEY`, `EXTENSION_TOKEN_TTL` | see `.env.example` | Validated shared settings (optional values may be empty locally) |
+| `OBJECT_STORAGE_ENDPOINT`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `SENTRY_ENVIRONMENT`, `SENTRY_DSN`, `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `SEARCH_API_KEY`, `EXTENSION_TOKEN_TTL` | see `.env.example` | Validated shared settings (optional values may be empty locally; `LLM_PROVIDER` defaults to `deterministic`) |
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000` | Web build (public, non-secret) |
 
 Compose-local overrides (optional, purely for local container wiring; defaults are synthetic local-only placeholders):
@@ -122,13 +122,13 @@ Queues (all seven configured; task routes map `workers.tasks.<domain>.*` to each
 | `notifications` | `workers.tasks.notifications.*` |
 | `maintenance` (default) | `workers.tasks.maintenance.*`, `workers.tasks.system.ping` |
 
-- **Registered task:** only `workers.tasks.system.ping` (`workers.tasks.system`), a smoke/health task taking an optional job envelope and returning an idempotent success payload. No business workflows are registered.
+- **Registered tasks:** `workers.tasks.system.ping` (smoke/health task), `workers.tasks.notifications.*` (deadline reminders with idempotent created/deduplicated/suppressed results), and `workers.tasks.research.*` (controlled fixture discovery sweep; no scraping). No submit-class task is registered; application submission is never auto-retried.
 - **Job envelope** (`workers/envelope.py`): versioned JSON object (`schema_version=1`) with `workflow_id`, `task_id`, `idempotency_key`, optional `user_id`, and `input`; extra fields rejected. Tasks must be safe to redeliver and dedupe using `idempotency_key`.
 - **Base task** (`workers/base.py`, `ScholarTask`): validates the envelope, binds request ID to `task_id`, emits JSON lifecycle logs (`task.started`, `task.succeeded`, `task.retry_scheduled`, `task.dead_lettered`) with redaction.
 - **Retry policy:** only `TransientTaskError` is retried, bounded to 3 retries with exponential backoff (2s, 4s, 8s) plus jitter, capped at 60s. Permanent (`PermanentTaskError`) and unexpected non-transient errors fail fast. Exhausted and fail-fast errors are logged as structured dead-letter events with reason, error class, IDs, and no payload/secrets.
 - **Submit safety:** any task-name segment equal to `submit`, starting with `submit_`, or ending with `_submit` is submit-class and is **never retried**, even on transient-looking errors.
 - **Delivery settings:** `task_acks_late=True`, `task_reject_on_worker_lost=True`, `worker_prefetch_multiplier=1`, `task_time_limit=600`, `task_soft_time_limit=540`, JSON-only serializer/accept content, UTC, Redis visibility timeout 3600s.
-- **Scheduler:** `workers/schedules.py` has an empty beat schedule (`BEAT_SCHEDULE = {}`) and must run as a single replica. Define recurring jobs there in later models.
+- **Scheduler:** `workers/schedules.py` defines two daily Beat jobs: `deadline-reminders` (`notifications` queue) and `discovery-refresh` (`research` queue). The scheduler must run as a single replica. Live Beat execution is not verified in this environment.
 - **Graceful shutdown:** `worker_shutdown` signal logs `worker.shutdown` and disposes pooled SQLAlchemy connections via `close_db()`. Ack-late + reject-on-worker-lost requeues interrupted tasks.
 
 To drain specific queues with dedicated workers, pass `-Q`:
@@ -162,9 +162,9 @@ To drain specific queues with dedicated workers, pass `-Q`:
 
 - Docker/Compose runtime validation is blocked in the authoring environment (Docker not installed); only static YAML/Dockerfile tests were executed.
 - Local Redis has no password/TLS and local Compose uses synthetic placeholder credentials; production requires `rediss://`, secret-manager credentials, and private networking.
-- Object storage is not yet a Compose service (documents model will add the local folder/S3-compatible adapter); no `files` service is defined yet.
-- Beat schedule is empty and no business tasks exist; Playwright/browser binaries are not baked into the worker image yet (needed when a later model adds browser-capable workers).
-- No CI workflow exists yet; validation is local.
+- Documents use the local folder adapter rooted at `OBJECT_STORAGE_ROOT`; external S3-compatible object storage is reserved via `OBJECT_STORAGE_ENDPOINT` and is not verified, and no `files` Compose service is defined yet.
+- The Beat schedule has `deadline-reminders` and `discovery-refresh`, but live worker/Beat execution against Redis/PostgreSQL has not been run. Playwright/browser binaries are not baked into the worker image.
+- CI workflow exists (`.github/workflows/ci.yml`) and is green on latest code commit `6469602` (run `52671689275`); local checks cover SQLite/in-process behavior only.
 
 ## 10. References
 

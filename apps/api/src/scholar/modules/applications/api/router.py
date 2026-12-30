@@ -20,11 +20,16 @@ from scholar.core.db import get_db_session
 from scholar.modules.applications.api.schemas import PrepareResponse, VersionResponse
 from scholar.modules.applications.application.preparation_service import PreparationService
 from scholar.modules.applications.infrastructure.models import Application
-from scholar.modules.identity.public import CurrentUser, get_current_user
+from scholar.modules.identity.public import (
+    CurrentUser,
+    get_current_user,
+    require_csrf,
+)
 
 router = APIRouter(tags=["applications"])
 DB_SESSION_DEP = Annotated[Session, Depends(get_db_session)]
 CURRENT_USER_DEP = Annotated[CurrentUser, Depends(get_current_user)]
+CSRF_DEP = Annotated[None, Depends(require_csrf)]
 
 
 def _preparation(session: Session) -> PreparationService:
@@ -36,6 +41,7 @@ async def prepare_application(
     cycle_id: UUID,
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    _csrf: CSRF_DEP,
 ) -> PrepareResponse:
     """Prepare (or refresh) the student's application for a cycle."""
     result = _preparation(session).prepare(user_id=current_user.id, cycle_id=cycle_id)

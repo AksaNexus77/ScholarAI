@@ -21,11 +21,16 @@ from scholar.modules.assessment.infrastructure.models import (
     EligibilityAssessment,
     ScholarshipMatch,
 )
-from scholar.modules.identity.public import CurrentUser, get_current_user
+from scholar.modules.identity.public import (
+    CurrentUser,
+    get_current_user,
+    require_csrf,
+)
 
 router = APIRouter(tags=["matching"])
 DB_SESSION_DEP = Annotated[Session, Depends(get_db_session)]
 CURRENT_USER_DEP = Annotated[CurrentUser, Depends(get_current_user)]
+CSRF_DEP = Annotated[None, Depends(require_csrf)]
 
 
 def _matching_service(request: Request, session: Session) -> MatchingService:
@@ -100,6 +105,7 @@ async def match_assessment(
     request: Request,
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    _csrf: CSRF_DEP,
 ) -> dict[str, object]:
     """Compute/persist the match for one of the student's assessments."""
     service = _matching_service(request, session)
@@ -123,10 +129,12 @@ async def reevaluate(
     request: Request,
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    _csrf: CSRF_DEP,
 ) -> dict[str, object]:
     """Re-evaluate all matches for the student (idempotent)."""
     service = _matching_service(request, session)
     matches = service.reevaluate(user_id=current_user.id)
+    session.commit()
     return {"reevaluated": len(matches), "matches": [
         {
             "assessment_id": str(m.assessment_id),

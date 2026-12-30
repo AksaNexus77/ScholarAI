@@ -3,7 +3,7 @@
 Submission is impossible without an explicit approval bound to the exact
 version. Material changes void prior approvals. Without a real confirmation
 adapter the submission is recorded as unconfirmed and never claimed as
-successful.
+successful. Review endpoints are restricted to admin accounts.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -25,11 +25,17 @@ from scholar.modules.applications.api.approval_schemas import (
 )
 from scholar.modules.applications.application.approval_service import ApprovalService
 from scholar.modules.applications.infrastructure.models import Application
-from scholar.modules.identity.public import CurrentUser, get_current_user
+from scholar.modules.identity.public import (
+    ADMIN_DEP,
+    CurrentUser,
+    get_current_user,
+    require_csrf,
+)
 
 router = APIRouter(tags=["applications"])
 DB_SESSION_DEP = Annotated[Session, Depends(get_db_session)]
 CURRENT_USER_DEP = Annotated[CurrentUser, Depends(get_current_user)]
+CSRF_DEP = Annotated[None, Depends(require_csrf)]
 
 
 def _approval(session: Session) -> ApprovalService:
@@ -51,9 +57,9 @@ def _get_application(session: Session, application_id: UUID, user_id: UUID) -> A
 async def approve_version(
     application_id: UUID,
     version_id: UUID,
-    request: Request,
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    csrf: CSRF_DEP,
 ) -> ApprovalResponse:
     """Create or return the live approval for an exact version."""
     result = _approval(session).request_approval(
@@ -67,9 +73,9 @@ async def approve_version(
 async def submit_application(
     application_id: UUID,
     payload: SubmitRequest,
-    request: Request,
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    csrf: CSRF_DEP,
 ) -> SubmitResponse:
     """Submit with the explicit approval for the exact version."""
     result = _approval(session).submit(
@@ -86,13 +92,13 @@ async def submit_application(
 async def review_application(
     application_id: UUID,
     payload: ReviewRequest,
-    request: Request,
     session: DB_SESSION_DEP,
-    current_user: CURRENT_USER_DEP,
+    admin: ADMIN_DEP,
+    csrf: CSRF_DEP,
 ) -> ApplicationStatusResponse:
-    """Advance the application status (e.g. under_review/accepted/rejected)."""
+    """Advance a student's application status (admin review only)."""
     result = _approval(session).review(
-        application_id=application_id, user_id=current_user.id, target=payload.target
+        application_id=application_id, actor_id=admin.id, target=payload.target
     )
     session.commit()
     return ApplicationStatusResponse(**result)

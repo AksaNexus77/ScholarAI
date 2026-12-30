@@ -1,6 +1,6 @@
 # ScholarAI — Project Structure
 
-> **Status:** Model 01 foundation implemented. Backend (`apps/api/`), frontend (`apps/web/`), workers (`workers/`), local Compose/Dockerfiles (`infrastructure/` and root `docker-compose.yml`), tests, and setup guides exist. Business modules, authentication, database tables/migrations, extension, shared contracts, scripts, and CI workflows are still pending.
+> **Status:** This guide began as the Model 01 scaffold map; Models 01–22 are now implemented on `develop` (migration head `0015`, 44 metadata tables), including business modules, authentication, database migrations, workers, Chrome extension, scripts, and CI workflows. The layout and environment-variable inventory below remain authoritative; see [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) for audit status and runtime-verification gaps.
 > **Source of truth:** [09 — Project structure](../architecture/09-project-structure.md) defines the planned monorepo layout and module boundaries; [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) defines folder, naming, testing, configuration, security, and workflow rules. If this guide and those documents disagree, fix the drift in the same PR; changing a boundary requires updating the architecture docs and, for a hard-to-reverse choice, adding an ADR.
 
 ## 1. Layout decisions and template adaptation
@@ -262,7 +262,7 @@ Backend, frontend, worker, and infrastructure static tests exist; integration, s
 | Storage | `OBJECT_STORAGE_ENDPOINT`; bucket/region/credential names pending | Local folder adapter in development; private S3-compatible storage in production. |
 | Auth/session | `SESSION_PEPPER`, `CSRF_SECRET`, `SESSION_IDLE_TTL` | Secrets via secret manager in production; duration format validated by config. |
 | Extension | `EXTENSION_TOKEN_TTL` | Lifetime is open decision O-09; pairing code TTL is fixed at 5 minutes. |
-| LLM / search | `LLM_API_KEY`, `SEARCH_API_KEY`; provider/model/base URL/budget names pending | Owner/user-supplied keys (A4); pending decisions O-02 and O-03. Never logged or returned. |
+| LLM / search | `LLM_PROVIDER` (`deterministic` default or `openai_compatible`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `SEARCH_API_KEY`; per-user/day budget names pending | Owner/user-supplied keys (A4); provider/model/base URL share the same names as `.env.example`. Budget names remain pending O-03. Keys are never logged or returned. |
 | Email | Names pending decision O-04 | Provider/domain not yet chosen. |
 | Observability | `OTEL_EXPORTER_OTLP_ENDPOINT`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | PII scrubbing enforced; no secrets in logs. |
 | Limits | Names pending config implementation | Upload size, fetch limits, queue concurrency, and rate limits per docs 05 and 07. |

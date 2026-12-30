@@ -45,7 +45,13 @@ def _user(session: Session, email: str) -> uuid.UUID:
     return user.id
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
+def _api(
+    tmp_path: Path,
+    user_id: uuid.UUID,
+    factory: sessionmaker[Session],
+    *,
+    override_csrf: bool = True,
+) -> FastAPI:
     app = FastAPI()
     app.include_router(notifications_router)
 
@@ -53,7 +59,9 @@ def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> 
     async def _problem(request, exc):  # type: ignore[no-untyped-def]
         from fastapi.responses import JSONResponse
 
-        return JSONResponse(status_code=exc.status, content={"code": exc.code, "detail": exc.detail})
+        return JSONResponse(
+            status_code=exc.status, content={"code": exc.code, "detail": exc.detail}
+        )
 
     def override_session() -> Generator[Session]:
         session = factory()
@@ -66,7 +74,8 @@ def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> 
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(
         id=user_id, email="a@example.com", roles=("student",)
     )
-    app.dependency_overrides[require_csrf] = lambda: None
+    if override_csrf:
+        app.dependency_overrides[require_csrf] = lambda: None
     return app
 
 
@@ -79,11 +88,15 @@ def test_create_deduplicates(tmp_path: Path) -> None:
 
     service = NotificationService(session)
     a = service.create(
-        user_id=user_id, kind="deadline_upcoming", ref={"x": 1},
+        user_id=user_id,
+        kind="deadline_upcoming",
+        ref={"x": 1},
         dedupe_key="d1",
     )
     b = service.create(
-        user_id=user_id, kind="deadline_upcoming", ref={"x": 2},
+        user_id=user_id,
+        kind="deadline_upcoming",
+        ref={"x": 2},
         dedupe_key="d1",
     )
     assert a is not None and b is not None
@@ -106,7 +119,9 @@ def test_preference_gating_suppresses_kind(tmp_path: Path) -> None:
 
     service = NotificationService(session)
     result = service.create(
-        user_id=user_id, kind="deadline_upcoming", ref={},
+        user_id=user_id,
+        kind="deadline_upcoming",
+        ref={},
         dedupe_key="d2",
     )
     assert result is None  # suppressed by preference
@@ -124,9 +139,7 @@ def test_preference_in_app_off_blocks_all(tmp_path: Path) -> None:
     engine.dispose()
 
     service = NotificationService(session)
-    result = service.create(
-        user_id=user_id, kind="new_match", ref={}, dedupe_key="d3"
-    )
+    result = service.create(user_id=user_id, kind="new_match", ref={}, dedupe_key="d3")
     assert result is None
     engine.dispose()
 
@@ -184,9 +197,7 @@ def test_api_crud_and_isolation(tmp_path: Path) -> None:
     app = _api(tmp_path, owner, factory)
     with TestClient(app) as client:
         # Update a preference via PATCH and verify isolation.
-        prefs = client.patch(
-            "/notifications/preferences", json={"deadline_reminders": False}
-        )
+        prefs = client.patch("/notifications/preferences", json={"deadline_reminders": False})
         assert prefs.status_code == 200
         assert prefs.json()["deadline_reminders"] is False
 
@@ -200,3 +211,69 @@ def test_api_crud_and_isolation(tmp_path: Path) -> None:
         listed2 = client2.get("/notifications")
         assert listed2.status_code == 200
         assert listed2.json()["total"] == 0
+
+
+def test_supported_kinds_align_with_categories(tmp_path: Path) -> None:
+    factory, engine = _factory(tmp_path / "kinds.db")
+    session = factory()
+    user_id = _user(session, "kinds@example.com")
+    service = NotificationService(session)
+    for kind in ("verification_changes", "expired_opportunity"):
+        notification, created = service.create_or_get(
+            user_id=user_id, kind=kind, ref={}, dedupe_key=f"kind-{kind}"
+        )
+        assert notification is not None and created is True
+        assert notification.kind == kind
+    session.commit()
+    engine.dispose()
+
+    app = _api(tmp_path, user_id, factory)
+    with TestClient(app) as client:
+        listed = client.get("/notifications")
+        assert listed.status_code == 200
+        assert listed.json()["total"] == 2
+
+    session = factory()
+    try:
+        NotificationService(session).create(
+            user_id=user_id, kind="bogus", ref={}, dedupe_key="bogus"
+        )
+        raise AssertionError("unknown kind should be rejected")
+    except ProblemException as exc:
+        assert exc.status == 422
+        assert exc.code == "invalid_notification_kind"
+    finally:
+        session.close()
+
+
+def test_mark_read_persists_and_requires_csrf(tmp_path: Path) -> None:
+    factory, engine = _factory(tmp_path / "read.db")
+    session = factory()
+    user_id = _user(session, "read@example.com")
+    service = NotificationService(session)
+    n1 = service.create(user_id=user_id, kind="new_match", ref={}, dedupe_key="r1")
+    n2 = service.create(user_id=user_id, kind="new_match", ref={}, dedupe_key="r2")
+    assert n1 is not None and n2 is not None
+    n1_id, n2_id = n1.id, n2.id
+    session.commit()
+    session.close()
+    engine.dispose()
+
+    app = _api(tmp_path, user_id, factory)
+    with TestClient(app) as client:
+        marked = client.post(f"/notifications/{n1_id}/read")
+        assert marked.status_code == 200
+        assert marked.json()["read_at"] is not None
+        listed = client.get("/notifications")
+        assert listed.json()["unread"] == 1
+
+        all_read = client.post("/notifications/read-all")
+        assert all_read.status_code == 200
+        assert all_read.json()["marked_read"] == 1
+        listed = client.get("/notifications")
+        assert listed.json()["unread"] == 0
+
+    no_csrf_app = _api(tmp_path, user_id, factory, override_csrf=False)
+    with TestClient(no_csrf_app) as client:
+        assert client.post(f"/notifications/{n2_id}/read").status_code == 401
+        assert client.post("/notifications/read-all").status_code == 401

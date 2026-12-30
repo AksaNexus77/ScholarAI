@@ -94,16 +94,16 @@ async def mark_read(
     request: Request,
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    _csrf: CSRF_DEP,
 ) -> NotificationResponse:
     """Mark one notification as read."""
     service = _service(request, session)
-    notification = service.mark_read(
-        user_id=current_user.id, notification_id=notification_id
-    )
+    notification = service.mark_read(user_id=current_user.id, notification_id=notification_id)
     if notification is None:
         from scholar.core.errors import ProblemException
 
         raise ProblemException(404, "notification_not_found", "Notification not found.")
+    session.commit()
     return _response(notification)
 
 
@@ -111,6 +111,7 @@ async def mark_read(
 async def mark_all_read(
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    _csrf: CSRF_DEP,
 ) -> dict[str, int]:
     """Mark all of the student's unread notifications as read."""
     service = NotificationService(session)

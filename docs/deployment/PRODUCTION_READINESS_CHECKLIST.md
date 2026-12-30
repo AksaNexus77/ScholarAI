@@ -18,12 +18,12 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [ ] TLS/reverse proxy configured in front of the API. [N/T]
 
 ## Health, logging, monitoring
-- [x] `/healthz` (liveness) and `/readyz` (readiness, DB check) endpoints.
+- [x] `/healthz` (liveness) and `/readyz` (readiness; checks PostgreSQL and Redis) endpoints.
 - [x] Structured logging (Model 01).
 - [ ] Metrics/tracing integration and alert routing. [N/T]
 
 ## Database
-- [x] Alembic migrations (head 0012) and offline SQL verified; downgrade tested.
+- [x] Alembic migrations (head 0015, 44 tables) and offline SQL verified; downgrade tested.
 - [x] Constraint/index coverage covered by schema tests (SQLite).
 - [ ] PostgreSQL-specific verification (RLS, roles/permissions, JSONB). [N/T]
 - [x] Backup/restore documented in the runbook.
@@ -31,19 +31,23 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 
 ## Workers / scheduler
 - [x] Celery app with bounded retries, dead-lettering, submit-never-retried,
-   queue routing, and a beat entry (`deadline-reminders`).
+   queue routing, and beat entries (`deadline-reminders`, `discovery-refresh`).
 - [x] Worker/scheduler tests pass.
-- [ ] Live worker/beat execution against Redis verified. [N/T]
-- [ ] Scheduled/background scholarship ingestion implemented and run (Model 11
-  has API/worker ingest endpoint only).
+- [x] Scheduled/background scholarship discovery task implemented (controlled
+  fixture source, no scraping) and deadline-reminder task implemented; tested
+  in-process.
+- [ ] Live worker/beat execution against Redis/PostgreSQL verified. [N/T]
 
 ## CI/CD
 - [x] `.github/workflows/ci.yml` (SHA-256-safe `actions/checkout@v7`; ruff,
   mypy, `lint-imports`; full pytest; worker/extension tests; frontend
   typecheck/lint/Vitest/build; compose config + backend image build).
-- [x] CI green on final documented code state (`dfb66a0`): push run
-  `52257692977` and PR #45 run `52257700677`; earlier runs `52257212574` /
-  `52257219025` covered `7581e95`.
+- [x] CI workflow verified green on the latest post-audit code commit
+  `6469602` (push run `52671689275`, all jobs); `acf1072`, `6c58786`,
+  `cdc026c`, and `b19dd97` also passed. `1ac37ee` failed mypy and was fixed in
+  `acf1072`. Previously documented green state: `dfb66a0`, runs `52257692977`
+  / `52257700677`; earlier runs `52257212574` / `52257219025` covered `7581e95`.
+  Docs-only follow-up commits do not change the verified code state.
 - [ ] Branch protection / required reviewers configured. [N/T] (never bypass)
 
 ## Security
@@ -53,21 +57,26 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [ ] Container image vulnerability scan. [N/T]
 
 ## AI / external integrations
-- [ ] Real LLM provider connection verified (Model 15 currently implements only
-  the deterministic provider behind the provider abstraction). [N/T]
-- [ ] External scholarship-source integrations verified. [N/T]
+- [ ] Real LLM provider connection verified (Model 15 implements a
+  configurable provider factory with deterministic default and an
+  OpenAI-compatible adapter; no live call was verified). [N/T]
+- [ ] External scholarship-source integrations verified (Model 11 uses the
+  controlled fixture adapter; no scraping). [N/T]
 
 ## Frontend / extension
-- [x] Next.js frontend typecheck, lint, Vitest (27 tests) and production build
-  verified locally and in CI (20 static routes).
+- [x] Next.js frontend typecheck, lint, Vitest (28 tests) and production build
+  verified locally (20 static routes).
 - [ ] Next.js production deployment smoke-tested. [N/T]
 - [x] Chrome extension manifest/security invariants tested.
 
 ## Final acceptance
-- [x] PR #44 and PR #45 merged/closed (2026-12-28); `develop` and `main` share
-  the integrated content (last audited SHAs: `dfb66a0` / `8b6ab95`).
-- [x] Full suite green in CI (runs `52257692977` / `52257700677` on commit
-  `dfb66a0`; 221 local SQLite tests plus frontend checks).
+- [x] PR #44 and PR #45 merged/closed (2026-12-28); audit fixes are committed
+  on `develop` (`6469602` plus docs follow-up). `main` was not modified by the
+  audit and remains at `87f0a41`; `develop` is 7 commits ahead.
+- [x] Local full suite green: **258 passed** SQLite/in-process tests
+  (`pytest -q`); frontend typecheck/lint/28 Vitest tests/build pass.
+- [x] Latest post-audit code CI run confirmed green (`6469602`, run
+  `52671689275`); docs-only follow-up does not alter the verified code state.
 - [ ] Production deployment performed and smoke-tested. [N/T]
 - [ ] Restore drill and rollback rehearsed. [N/T]
 

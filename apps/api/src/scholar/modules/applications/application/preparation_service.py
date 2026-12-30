@@ -90,7 +90,11 @@ class PreparationService:
             str(category)
             for category in self._session.scalars(
                 select(StudentDocument.category)
-                .where(StudentDocument.user_id == user_id)
+                .where(
+                    StudentDocument.user_id == user_id,
+                    StudentDocument.deleted_at.is_(None),
+                    StudentDocument.current_version_id.is_not(None),
+                )
                 .limit(100)
             )
         ]
@@ -98,13 +102,9 @@ class PreparationService:
             name=getattr(profile, "full_name", None) or getattr(profile, "name", None),
             degree_level=latest.level if latest is not None else None,
             fields=[],
-            gpa=float(latest.grade)
-            if latest is not None and latest.grade is not None
-            else None,
+            gpa=float(latest.grade) if latest is not None and latest.grade is not None else None,
             gpa_scale=(
-                float(latest.scale)
-                if latest is not None and latest.scale is not None
-                else None
+                float(latest.scale) if latest is not None and latest.scale is not None else None
             ),
             language_tests=language_tests,
             document_types=document_types,
@@ -191,6 +191,14 @@ class PreparationService:
                 )
             )
         self._session.flush()
+        # A new version is a material change: void approvals for older versions.
+        from scholar.modules.applications.application.approval_service import ApprovalService
+
+        ApprovalService(self._session).void_for_new_version(
+            application_id=application_id,
+            keep_version_id=version.id,
+            user_id=application.user_id,
+        )
         return version
 
     def prepare(self, *, user_id: uuid.UUID, cycle_id: uuid.UUID) -> dict[str, object]:
@@ -198,9 +206,7 @@ class PreparationService:
         application = self.ensure_application(user_id=user_id, cycle_id=cycle_id)
         version = self.snapshot(application_id=application.id)
         cycle = self._get_cycle(cycle_id)
-        requirements = [
-            Requirement(kind=r.kind, rule=r.rule) for r in self._requirements(cycle)
-        ]
+        requirements = [Requirement(kind=r.kind, rule=r.rule) for r in self._requirements(cycle)]
         facts = self._facts(user_id)
         items = build_checklist(requirements, facts)
         satisfied, total = progress(items)

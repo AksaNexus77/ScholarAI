@@ -59,14 +59,19 @@ def build_checklist(
         if kind == "documents":
             raw_required = rule.get("require")
             required = [
-                str(d)
+                canonical
                 for d in (raw_required if isinstance(raw_required, list) else [])
-                if str(d) in _DOCUMENT_KEYS
+                if (canonical := _canonical_document(d)) is not None
             ]
             if not required:
                 items.append(ChecklistItem("documents", "Required documents", True))
                 continue
-            missing = [doc for doc in required if doc not in facts.document_types]
+            provided = {
+                canonical
+                for d in facts.document_types
+                if (canonical := _canonical_document(d)) is not None
+            }
+            missing = [doc for doc in required if doc not in provided]
             items.append(
                 ChecklistItem(
                     "documents",
@@ -113,17 +118,38 @@ def build_checklist(
     return items
 
 
-_DOCUMENT_KEYS = {
-    "transcript",
+_DOCUMENT_CATEGORIES = {
+    "academic_document",
     "degree_certificate",
-    "id",
-    "passport",
-    "language_score",
-    "cv",
+    "transcript",
+    "enrollment_certificate",
+    "language_certificate",
+    "passport_identity",
+    "cv_resume",
     "motivation_letter",
-    "recommendation",
-    "other",
+    "statement_of_purpose",
+    "recommendation_letter",
+    "research_paper",
+    "research_proposal",
+    "publication",
+    "award_honor",
+    "internship_employment_certificate",
+    "other_supporting_document",
 }
+
+_DOCUMENT_ALIASES = {
+    "id": "passport_identity",
+    "passport": "passport_identity",
+    "language_score": "language_certificate",
+    "cv": "cv_resume",
+    "recommendation": "recommendation_letter",
+    "other": "other_supporting_document",
+}
+
+
+def _canonical_document(value: object) -> str | None:
+    key = _DOCUMENT_ALIASES.get(str(value), str(value))
+    return key if key in _DOCUMENT_CATEGORIES else None
 
 
 def progress(items: list[ChecklistItem]) -> tuple[int, int]:
@@ -152,9 +178,7 @@ def draft_from_facts(facts: StudentFacts, *, kind: str) -> Draft:
     if facts.language_tests:
         parts.append(
             "Languages: "
-            + "; ".join(
-                f"{test.get('test')} {test.get('score')}" for test in facts.language_tests
-            )
+            + "; ".join(f"{test.get('test')} {test.get('score')}" for test in facts.language_tests)
             + "."
         )
     if facts.experiences:

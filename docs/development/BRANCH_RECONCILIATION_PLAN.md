@@ -40,11 +40,15 @@ branch deletion is pending.
 - Live Celery workers and Beat against Redis: **not verified**.
 - Docker Compose full runtime and production deployment: **not verified / not
   performed**.
-- Real LLM provider calls: **not verified**. Model 15 has the provider
-  abstraction, but only the deterministic provider is implemented/exercised.
+- Real LLM provider calls: **not verified**. Model 15 has the configurable
+  provider factory (deterministic default; OpenAI-compatible adapter with
+  env-only `LLM_API_KEY`) unit-tested, but no live provider call was verified.
 - External scholarship-source integrations: **not verified**. Model 11
-  implements the registry, filters, dedup, API, and a worker ingest endpoint,
-  but scheduled/background ingestion is not implemented yet.
+  implements the controlled fixture discovery pipeline, provenance/dedup/budget
+  behavior, API, and scheduled worker sweep (no scraping); live external source
+  integrations and live Celery/Redis remain unverified.
+- Latest post-audit code state and CI status are recorded in the post-audit
+  update below and in [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md).
 - Chrome extension in a real browser: **not verified** (manifest/invariants
   tests only).
 - Full browser-based student journey against a live API/PostgreSQL: **not
@@ -53,6 +57,23 @@ branch deletion is pending.
 
 See [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) and
 [PRODUCTION_READINESS_CHECKLIST.md](../deployment/PRODUCTION_READINESS_CHECKLIST.md).
+
+## Post-audit update (2026-12-30)
+
+- `main` remains untouched at
+  `87f0a41389fb8d931da0595d15aba299ffe88aaf2d210a7b0b9b1455bd0897ab`.
+- `develop` code head is `6469602`, 7 commits ahead of `main`:
+  `1ac37ee` (Model 11 controlled discovery), `acf1072` (Model 15 configurable
+  provider), `6c58786` (Model 17 approval controls), `cdc026c` (notifications /
+  deadline-reminder worker fixes), `6f9bdc7` (assessment/matching CSRF and
+  commit), `b19dd97` (application preparation CSRF and document categories),
+  `6469602` (web GET CSRF fix), plus a docs-only reconciliation commit.
+- Latest CI result on code commit `6469602`: **success** (run `52671689275`);
+  `acf1072`, `6c58786`, `cdc026c`, and `b19dd97` also passed; `1ac37ee` failed
+  mypy and was fixed in `acf1072`. No new PR was opened by this audit.
+- Global runtime gaps (PostgreSQL/Redis/Docker/Celery/Beat, live LLM/external
+  sources, Chrome execution, browser E2E, production deployment, real
+  submission) remain NOT VERIFIED; see the final acceptance report.
 
 ## Historical note
 

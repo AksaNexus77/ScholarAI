@@ -1,231 +1,177 @@
 # ScholarAI — Final Acceptance Report (Models 01–22)
 
-Date: 2026-12-28 (stabilization pass). Scope: engineering audit (01–10),
-implementation (11–22), and final stabilization (CI, frontend build/tests,
-documentation accuracy). Repo: `AksaNexus77/ScholarAI`, working dir
-`C:\Users\MY PC\Projects\OFYPFP\ScholarAI`.
+Date: 2026-12-30 (post-audit verification). Repo: `AksaNexus77/ScholarAI`.
+Branch: `develop` (all audit work kept on `develop`; `main` untouched).
 
-## Summary
+## Verdict
 
-- Phase 1 (01–10) was merged into `develop` at `4d36c5a` and green; the audit
-  found no blocking issues (baseline: 96 passed, ruff/mypy/importlinter clean).
-  `MODELS 01–10: AUDIT PASSED`.
-- Models 11–22 were implemented on model branches (code + tests + docs) and
-  are **integrated into `develop`** via merge `528e880` (bringing in
-  `model/22-deployment`, which includes Models 11–22 and the CI/mypy fixes
-  `6adb6df`).
-- Integration completed on 2026-12-28: PR #45 (`develop` → `main`) was merged
-  as `8b6ab957cfdeb27728e8752250db2aa02206fad61f6e9db24ce69bcc6363a9d1`
-  (bringing Models 01–22, dashboard UI, stabilization fixes, and docs to
-  `main`) and PR #44 (`model/22-deployment` → `main`) was also merged/closed
-  (head `6adb6df` was already included via `528e880`). Both PRs are closed.
-  At integration completion `main` is 18 commits ahead of `develop` with 0
-  commits missing from `main` and the same tree; see
-  [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md).
-- **Verdict: IMPLEMENTED BUT VERIFICATION INCOMPLETE** — all 22 models are
-  documented as implemented and integrated, both outstanding PRs are merged,
-  and CI is green; production runtime and external-integration verification
-  below remain outstanding.
-- Stabilization pass (2026-12-28):
-  - Fixed the Next.js build blocker: `metadata` exports removed from four
-    `"use client"` dashboard pages and moved to Server Component `layout.tsx`
-    files (titles preserved).
-  - Fixed Vitest local/CI configuration: set
-    `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` in the Vitest test env.
-  - Fixed GitHub Actions checkout for this **SHA-256** repository:
-    `actions/checkout@v4` cannot read SHA-256 refs; all jobs now use
-    `actions/checkout@v7` (supported since v6.0.3), with `setup-python@v7`.
-  - Fixed the CI import-linter step to use the package's `lint-imports` console
-    script instead of the non-existent `python -m importlinter` entry point.
-  - Added a `frontend` CI job (clean `npm ci`, typecheck, lint, Vitest, build)
-    using `actions/setup-node@v7`.
-  - Fixed the Linux-only backend/worker test failures (`453a076` run showed
-    Windows-only `OBJECT_STORAGE_ROOT=C:/Temp/...` fails absolute-path
-    validation on Linux): test fixtures now derive an absolute temp path
-    portably.
-  - Final CI result on the documented integration state (commit `dfb66a0`):
-    **green** — push run `52257692977` and PR #45 run `52257700677` completed
-    successfully for all jobs (backend, workers, extension, frontend,
-    docker-build). Earlier green runs `52257212574` and `52257219025` covered
-    `7581e95`.
-- Local verification after fixes:
-  - Backend full suite (`pytest -q`, SQLite, including API/workers/
-    infrastructure/extension/deployment): **221 passed, 0 failed**.
-  - `ruff check apps/api/src workers tests`: clean.
-  - `mypy`: success, 0 issues in 165 source files.
-  - `import-linter` (`lint-imports`): 1 contract kept, 0 broken.
-  - Frontend (`apps/web`): clean `npm ci`; `npm run typecheck` clean;
-    `npm run lint` clean; `npm test` **27 passed** (4 files); `npm run build`
-    succeeded (20 static routes, including `/dashboard*`).
-  - Migration head **0012**, **43 tables**.
-- **Not verified here**: PostgreSQL/Redis/Docker runtime, live Celery/beat,
-  real LLM providers/portals, real browser execution of the extension, a
-  browser E2E student journey against a live API/database, production
-  deployment, and actual application submission.
-- **Implementation gaps kept visible**: Model 11 has a worker ingest endpoint
-  but no scheduled/background ingestion task yet; Model 15 has the provider
-  abstraction but only a deterministic provider is implemented/exercised (no
-  verified real LLM connection).
+**IMPLEMENTED BUT VERIFICATION INCOMPLETE**
 
-## Models 01–10 audit results
+All 22 models are implemented on `develop`, verified defects from the audit are
+fixed and covered by regression tests, and all locally available automated
+checks pass. Production/runtime verification—including PostgreSQL/Redis/Docker,
+live Celery/Beat, real LLM calls, Chrome extension execution, browser E2E,
+production deployment, and real scholarship submission—remains incomplete and
+is marked NOT VERIFIED below.
 
-All implemented and previously integrated via PRs (#20–#31). Baseline verified:
-94→96 passed, lint/type/importlinter clean. No CRITICAL/HIGH findings; no
-blocking problems. `MODELS 01–10: AUDIT PASSED`.
+## Repository and branch state
 
-## Models 11–22 implementation results
+- Repository: `AksaNexus77/ScholarAI` (SHA-256 Git object format).
+- `main`: `87f0a41389fb8d931da0595d15aba299ffe88aaf2d210a7b0b9b1455bd0897ab`
+  — not modified by this audit.
+- `develop` code head: `6469602` (`fix(web): do not require CSRF token for GET
+  resource requests`), 7 commits ahead of `main`:
+  `1ac37ee`, `acf1072`, `6c58786`, `cdc026c`, `6f9bdc7`, `b19dd97`, `6469602`.
+  A docs-only reconciliation commit follows on `develop`.
+- No force-push, history rewrite, branch deletion, issue/PR creation,
+  self-approval, protection bypass, or unreviewed merge was performed.
+- Existing PR #44 and PR #45 remain merged/closed from 2026-12-28
+  ([BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md)). No new PR
+  was opened; work is committed and pushed to `develop` only.
 
-| Model | Branch | Commit | Highlights | Tests |
-|---|---|---|---|---|
-| 11 Discovery | model/11-discovery | a96077f | official-source registry, Master's/fully-funded filters, fingerprint dedup (in/across runs), owner-scoped API, ingest endpoint; background/scheduled ingestion **not implemented yet** | 10 |
-| 12 Verification | model/12-verification | 85485fc | deterministic evidence, A1 rule (tuition+living from official), non-official/expired/partial states, revision increments, review queue, admin authz | 13 (incl. migration/schema) |
-| 13 Eligibility | model/13-eligibility | 1e1b599 | deterministic rules (nationality/degree/GPA/language/docs), explicit missing info, input-hash idempotency, unknown never passes | 7 |
-| 14 Matching | model/14-matching | a7f6117 | hard eligibility gate over similarity, weighted score, ranking, idempotent persistence, re-eval, preference immutability | 7 |
-| 15 AI Orchestration | model/15-ai-orchestration | ad05feb | typed tools/permissions, bounded retries/backoff, schema-shaped outputs, audit logs, idempotency, injection rejection; provider abstraction exists but only deterministic provider implemented (no real LLM call verified) | 6 |
-| 16 Application Prep | model/16-application-prep | 68e75e0 | genuine-data-only drafts (origins), checklist/progress, immutable hash-bound versions, append-only | 4 |
-| 17 Approval/Control | model/17-approval-control | fa849d7 | exact-version single-use 24h approval, void on material change, state machine, submit=unconfirmed (no fabrication) | 6 |
-| 18 Chrome Extension | model/18-chrome-extension | 94b3804 | MV3 minimal permissions, background/popup/content, no auto-submit/password/captcha/history; manifest+invariants tests | 5 |
-| 19 Dashboard | model/19-dashboard | 2fd335d | real owner-scoped aggregation API (overview/matches/applications/notifications/agents/browser), empty states | 3 |
-| 19 Dashboard UI | develop | 63cfbd4 (+453a076) | Next.js dashboard + matches/applications/agents pages consuming the real `/dashboard/*` API; loading/error/empty states; metadata in server layouts; Vitest env configured | typecheck/lint clean; Vitest 27 passed locally and in CI; production build green |
-| 20 Notifications | model/20-notifications | 54b2ad1 | dedup, preferences/gating, read state, admin create; worker task + beat entry registered | 6 (+worker) |
-| 21 Testing & Security | model/21-testing-security | ae88d6d | security/regression suite (401/403/injection/submission invariant/supply-chain), security report | 5 |
-| 22 Deployment | model/22-deployment | 6f2ab31 (+6adb6df, 453a076, 7581e95) | CI workflow (SHA-256 checkout, lint-imports, frontend job), prod compose override, runbook, readiness checklist, readiness tests; Linux-portable test storage root | 7 deployment readiness tests (included in full suite) |
+## Verification evidence (local, available environment)
 
-(Per-model counts include the model's own test file; the full local suite is
-221 passed after adding the CI checkout regression assertion.)
+| Check | Command | Result |
+|---|---|---|
+| Full backend/worker suite | `.venv-audit\Scripts\python.exe -m pytest -q --basetemp="C:\Users\MY PC\AppData\Local\Temp\opencode\final-full-verify"` | **258 passed, 4 warnings** (SQLite + in-process ASGI; 4 non-failing warnings: Starlette TestClient deprecation and duplicate Celery test task name) |
+| Lint | `.venv-audit\Scripts\python.exe -m ruff check apps/api/src workers tests` | clean |
+| Type check | `.venv-audit\Scripts\python.exe -m mypy` | success, no issues in 168 source files |
+| Import boundaries | `.venv-audit\Scripts\python.exe -c "from importlinter.cli import lint_imports_command; lint_imports_command()"` | 1 contract kept, 0 broken (82 files, 83 dependencies) |
+| Migrations/schema | `.venv-audit\Scripts\python.exe -m pytest -q apps/api/tests/test_migrations.py apps/api/tests/test_database_schema.py --basetemp="C:\Users\MY PC\AppData\Local\Temp\opencode\schema-check"` | 8 passed; head `0015`; 44 metadata tables; offline SQL + downgrade verified |
+| Frontend type check | `npm run typecheck` in `apps/web` | clean |
+| Frontend lint | `npm run lint` in `apps/web` | clean |
+| Frontend tests | `npm test` in `apps/web` | 28 passed (4 files) |
+| Frontend production build | `npm run build` in `apps/web` | success (20 static routes) |
+| GitHub Actions CI | Latest code commit `6469602`, run `52671689275` | success (all jobs: backend, workers, extension, frontend, docker-build); `acf1072`, `6c58786`, `cdc026c`, `b19dd97` also green; `1ac37ee` failed mypy and was fixed in `acf1072` |
 
-## Stabilization changes (2026-12-28)
+Additional audit evidence:
 
-- CI root cause: the repository uses Git SHA-256 object format (64-character
-  commit IDs). `actions/checkout@v4` failed with `couldn't find remote ref
-  <64-hex-sha>` before any job ran. All jobs now use `actions/checkout@v7`.
-- After checkout was fixed, the next failure was `python -m importlinter`
-  (`No module named importlinter.__main__`); replaced with the installed
-  `lint-imports` command.
-- The first successful-checkout CI run (`453a076`) passed frontend, extension,
-  and Docker-build jobs, but failed backend/worker tests on Linux because
-  test fixtures used the Windows-only absolute path
-  `C:/Temp/scholarai-storage`; changed fixtures to
-  `Path(tempfile.gettempdir()).resolve() / "scholarai-storage"`.
-- Frontend fixes were committed in `453a076`: removed `metadata` exports from
-  `"use client"` pages (`app/dashboard/{page,matches/page,applications/page,agents/page}.tsx`),
-  added `layout.tsx` metadata wrappers, and set `NEXT_PUBLIC_API_BASE_URL` in
-  `vitest.config.ts`. The earlier local Vitest failure was partly due to a
-  corrupted `node_modules`; a clean `npm ci` was required.
-- CI regression coverage: `tests/deployment/test_deployment_readiness.py`
-  asserts `lint-imports`, frontend commands, and `actions/checkout@v7`
-  (and no `@v4`).
+- AST/source inventory of mutating API routes confirmed CSRF protection (or
+  inline session-header token validation for identity refresh/reauth/logout/
+  delete-account) on all mutating routes.
+- Targeted regression runs after fixes: assessment/matching 19 passed;
+  application preparation 19 passed; Model 17 approval 13 tests; Model 11
+  discovery suite 20 tests; Model 15 AI suite 15 tests; notification/worker
+  tests passed.
+- `.env.example` remains documented-settings-synchronized (test-enforced), and
+  contains no real secrets.
 
-## Files/modules changed (highlights)
+## Defects fixed during this audit (verified and committed)
 
-- `apps/api/src/scholar/modules/{scholarships/{infrastructure/discovery_models,discovery_repository,application/discovery_service,application/verification_service}, assessment/{domain/rules,domain/matching,application/service,application/matching_service,api/router,api/matching_router}, ai/{domain/contracts,application/orchestrator,api/router,api/schemas}, applications/{domain/preparation,domain/approval,application/preparation_service,application/approval_service,api/router,api/approval_router}, notifications/{api/router,api/schemas,application/service,infrastructure/models}, dashboard/{application/service,api/router,api/schemas}, api/v1/router.py, main.py`
-- `apps/api/migrations/versions/0008…0012` (discovery, verification+content, assessment enrichment, notification preferences).
-- `extension/{manifest.json,background.js,popup.html,popup.js,content.js}`
-- `workers/tasks/notifications.py`, `workers/celery_app.py`, `workers/schedules.py`
-- `apps/web/app/dashboard/{layout,page,matches,applications,agents}/…`, `apps/web/lib/dashboard-*.ts`, `apps/web/tests/dashboard.test.tsx`, `apps/web/vitest.config.ts`
-- `tests/extension/*`, `tests/deployment/*`, `apps/api/tests/conftest.py`, `apps/api/tests/test_config.py`, `tests/workers/conftest.py`, and new API suites
-- `docs/security/SECURITY_MODEL_AND_MODEL21_REPORT.md`, `docs/deployment/{DEPLOYMENT_RUNBOOK,PRODUCTION_READINESS_CHECKLIST}.md`, `docs/development/{MODEL_COMPLETION_TRACKER,FINAL_ACCEPTANCE_REPORT,BRANCH_RECONCILIATION_PLAN}.md`
-- `.github/workflows/ci.yml`, `infrastructure/docker/docker-compose.prod.yml`
+| Commit | Fix |
+|---|---|
+| `1ac37ee` | **Model 11 discovery:** completed controlled fixture-based discovery pipeline (no scraping), official-source filtering, deterministic dedup/provenance/budget behavior, owner-scoped API and scheduled worker sweep; regression tests. |
+| `acf1072` | **Model 15 AI orchestration:** configurable provider factory (`deterministic` default; `openai_compatible` with required model/base URL and env-only API key), wired into `OrchestrationService`; step input validation, structured outputs, safer untrusted context handling, bounded failures/usage logging, CSRF on AI routes, docs/env sync, tests. |
+| `6c58786` | **Model 17 approval control:** admin-only review with audit trail, exact-version binding, single-use approvals, void on material changes, eligible-status enforcement, row locking/concurrency handling, duplicate prevention, preserved unconfirmed submission state; 13 tests. Never auto-submits. |
+| `cdc026c` | **Model 20 notifications / Priority 4 workers:** valid Celery Beat envelope for `deadline-reminders`, safe default task payload, querying actual upcoming deadlines, idempotent reminders, explicit created/deduplicated/suppressed results, CSRF and commit on notification read endpoints, aligned notification kind validation via migration `0015`; regression tests. |
+| `6f9bdc7` | **Models 13/14 assessment & matching:** added CSRF to assessment/match routes and persisted assessment and re-evaluated match results via session commit; regression tests. |
+| `b19dd97` | **Model 16 application preparation:** added CSRF, canonical document category/alias mapping, and excluded soft-deleted/no-version documents from preparation; regression tests. |
+| `6469602` | **Model 19 dashboard/web API clients:** GET requests no longer require a CSRF token in academic/document/language/professional clients (`(options.method ?? "GET") !== "GET"`); regression test. |
 
-## Commit SHAs / branches
+## Per-model acceptance status (Models 01–22)
 
-a96077f (11), 85485fc (12), 1e1b599 (13), a7f6117 (14), ad05feb (15),
-68e75e0 (16), fa849d7 (17), 94b3804 (18), 2fd335d (19), 54b2ad1 (20),
-ae88d6d (21), 6f2ab31 (22), 6adb6df (CI/mypy fixes). On `develop`:
-528e880 (merge 11–22), 1996bef / 63cfbd4 / e0bd7cd (dashboard and tracking),
-453a076 (checkout v7, lint-imports, frontend job, web metadata/Vitest fix),
-7581e95 (portable test storage root), and
-`dfb66a0f0fc1e85c1173630c63da9b53d5e131a29bb5ac5e135d72750ff51475`
-(tracking docs + reconciliation plan). `main` is at
-`8b6ab957cfdeb27728e8752250db2aa02206fad61f6e9db24ce69bcc6363a9d1`
-(PR #45 merge of `54f2ccb` and `dfb66a0`). PR #45 and PR #44 are both
-merged/closed on 2026-12-28; no force-push or history rewrite was performed.
-Documentation-only follow-up commits may sit on top of both branches.
+Status values are limited to: `COMPLETE`, `IMPLEMENTED — RUNTIME NOT VERIFIED`,
+`PARTIALLY IMPLEMENTED`, `BLOCKED`, `NOT IMPLEMENTED`. `COMPLETE` means the
+model's implementation, automated tests, and static/build checks available in
+this environment passed; it does not claim unavailable external infrastructure
+was exercised (see Runtime limitations).
 
-## Integration status
+| # | Model | Status | Evidence and notes |
+|---|---|---|---|
+| 01 | Foundation | `IMPLEMENTED — RUNTIME NOT VERIFIED` | FastAPI factory, `/api/v1`, `/healthz`, `/readyz`, config, logging, CORS/hosts, Dockerfiles/Compose static tests; Docker/Compose/PostgreSQL/Redis runtime not executed. |
+| 02 | Database | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Alembic head `0015`, 44 metadata tables; migration/schema/offline-SQL/downgrade tests pass; live PostgreSQL RLS/roles/JSONB not verified. |
+| 03 | Authentication | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Session auth, CSRF, Argon2id hashing, verification/reset tokens, rate limiting, account deletion tests pass; live Redis/SMTP runtime not verified. |
+| 04 | Student Profiles | `COMPLETE` | Owner-scoped profile CRUD/privacy rules covered by API tests. |
+| 05 | Academic Fields | `COMPLETE` | Field taxonomy seed/search and preference replacement covered by tests. |
+| 06 | Academic Records | `COMPLETE` | Owner-scoped academic record CRUD covered by tests. |
+| 07 | Professional Records | `COMPLETE` | Owner-scoped experience/skill CRUD covered by tests. |
+| 08 | Language Qualifications | `COMPLETE` | Owner-scoped language qualification CRUD covered by tests. |
+| 09 | Documents | `COMPLETE` | Private upload validation, versioning, soft delete, signed downloads, local folder storage covered by tests; production object storage/malware scanning not verified (documented adapter gap). |
+| 10 | Profile Completion | `COMPLETE` | Completion/readiness derived from persisted profile data and covered by tests. |
+| 11 | Scholarship Discovery | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Controlled fixture discovery pipeline with scheduled sweep, provenance, dedup, budget and API tests; no scraping; live Celery/Redis and external source integrations not verified. |
+| 12 | Scholarship Verification | `COMPLETE` | Deterministic evidence checks, A1 rule, expiry/partial states, review queue and admin authz covered by tests. |
+| 13 | Eligibility Assessment | `COMPLETE` | Deterministic rules, explicit missing information, unknown-never-passes and input-hash idempotency covered; CSRF/commit fix `6f9bdc7` regression-tested. |
+| 14 | Scholarship Matching | `COMPLETE` | Hard eligibility gate, weighted ranking, rerun persistence covered; CSRF/commit fix `6f9bdc7` regression-tested. |
+| 15 | AI Orchestration & Agents | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Provider factory, deterministic default, OpenAI-compatible adapter, step validation, structured outputs, injection rejection, bounded failures/usage logging and CSRF covered by tests; live provider call not verified. |
+| 16 | Application Preparation | `COMPLETE` | Genuine-data drafts with origins, checklist/progress, immutable hash-bound versions, canonical document categories and soft-delete filtering covered; CSRF fix `b19dd97` regression-tested. |
+| 17 | Approval & Application Control | `COMPLETE` | Admin-only review/audit, orphan/void handling, exact-version single-use 24h approval, material-change voiding, concurrency/duplicate prevention, CSRF and preserved `unconfirmed` submission state covered by 13 tests; never auto-submits. Submission confirmation adapter is intentionally absent. |
+| 18 | Chrome Extension | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Manifest V3 minimal permissions, background/popup/content scripts, no auto-submit/password/captcha/history invariants tested; not loaded in a real Chrome browser. |
+| 19 | Student Dashboard | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Real-data dashboard/matches/applications/agents UI consuming `/api/v1/dashboard/*`; typecheck, lint, 28 Vitest tests and build (20 routes) pass; GET CSRF fix `6469602`; browser E2E against live API not run. |
+| 20 | Notifications & Tracking | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Dedup, preferences/gating, persistent read state, aligned kinds, real deadline-reminder task and valid Beat schedule tested in-process; live Redis/Celery/Beat not verified. |
+| 21 | Testing & Security | `COMPLETE` | Security/regression suite (401/403, injection, submission invariant, extension/supply chain) passes; report updated; dependency/container vulnerability scans remain NOT VERIFIED. |
+| 22 | Deployment | `IMPLEMENTED — RUNTIME NOT VERIFIED` | CI workflow (checkout@v7, ruff, mypy, lint-imports, pytest, workers, extension, frontend, docker-build) passes on `6469602`; prod Compose override, runbook and readiness checklist statically tested; deployment not executed. |
 
-- `develop`: `dfb66a0f0fc1e85c1173630c63da9b53d5e131a29bb5ac5e135d72750ff51475`
-  — contains Models 01–22 (merge `528e880`), the dashboard UI (`63cfbd4`), and
-  stabilization commits `453a076`, `7581e95`, and `dfb66a0`.
-- `main`: `8b6ab957cfdeb27728e8752250db2aa02206fad61f6e9db24ce69bcc6363a9d1`
-  — PR #45 merge commit, containing the same tree as `develop`; Models 01–22
-  and the stabilization changes are integrated on `main`.
-- PR #45 (`develop` → `main`): **merged** (merge commit `8b6ab95`).
-- PR #44 (`model/22-deployment` → `main`): **merged/closed**; head `6adb6df`
-  was already included via `528e880` and reached `main` through PR #45, so it
-  adds no unique content.
-- Branch comparison at integration completion: `main` is 18 commits ahead of
-  `develop`, with 0 commits missing from `main`; both have the same tree.
-- [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md) is now a
-  completed historical record; no further branch merge or PR action is
-  pending.
+## Runtime verification matrix
 
-## Tests / static results (local, post-fixes)
-
-- `pytest` (full, incl. api/workers/infrastructure/extension/deployment):
-  **221 passed, 0 failed** (SQLite; no external services).
-- `ruff check apps/api/src workers tests`: clean.
-- `mypy` (pyproject, incl. tests): no issues (165 files).
-- `lint-imports` (`import-linter`): 1 kept, 0 broken (verified locally via
-  `importlinter.cli.lint_imports_command`; CI uses the installed script).
-- Frontend: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`
-  (27 passed, 4 files), `npm run build` (20 static routes) all pass.
-- `test_migrations.py`/schema: head 0012, 43 tables, downgrade + offline SQL verified.
-
-## CI result
-
-- Run `52257692977` (push `develop`, commit `dfb66a0`): **success** — all jobs
-  green (backend, workers, extension, frontend, docker-build; backend includes
-  ruff, mypy, `lint-imports`, full pytest).
-- Run `52257700677` (PR #45, commit `dfb66a0`): **success**.
-- Earlier green runs `52257212574` (push) and `52257219025` (PR #45) covered
-  `7581e95`.
-- Historical failure `52256480864` (`453a076`) passed checkout, frontend,
-  extension, Docker-build, ruff, mypy, and import-linter; it failed backend/
-  worker tests only on the Windows-only test storage path fixed in `7581e95`.
-- Runs `52169131098` and `52169125159` (`e0bd7cd`) failed at checkout because
-  the repository uses SHA-256 object format; fixed by `actions/checkout@v7`.
-- `ci.yml` triggers on `develop` pushes and pull requests; the PR #45 merge
-  commit on `main` shares the exact tree tested at `dfb66a0`.
-- Documentation-only commits after `dfb66a0` do not alter the verified code
-  state.
+| Area | Status | Evidence / reason |
+|---|---|---|
+| Local automated backend/worker tests | VERIFIED | 258 passed on SQLite/in-process ASGI. |
+| Frontend unit/build checks | VERIFIED | typecheck, lint, 28 Vitest tests, production build (20 routes). |
+| Static/architecture checks | VERIFIED | ruff clean, mypy clean (168 files), import-linter 1 contract kept. |
+| Migration head/schema | VERIFIED (SQLite/offline SQL) | head `0015`, 44 tables, offline SQL + downgrade tests pass. |
+| CI for latest code commit | VERIFIED | GitHub Actions run `52671689275` on `6469602` succeeded. |
+| PostgreSQL runtime (RLS/roles/JSONB) | NOT VERIFIED | No local PostgreSQL service. |
+| Redis runtime | NOT VERIFIED | No local Redis service. |
+| Docker/Compose runtime | NOT VERIFIED | Docker/Compose unavailable; static tests only. |
+| Celery worker/Beat live execution | NOT VERIFIED | Tested in-process; no live Redis broker/worker/Beat run. |
+| Live LLM provider (`openai_compatible`) | NOT VERIFIED | No provider credentials/endpoint; deterministic provider and adapter unit tests only. |
+| External scholarship sources/portals | NOT VERIFIED | Controlled fixture adapter only; no scraping; no portal adapter. |
+| Chrome extension in browser | NOT VERIFIED | Manifest/source invariant tests only. |
+| Browser E2E student journey | NOT VERIFIED | No live browser/API/PostgreSQL stack; service-level HTTP and Vitest component tests only. |
+| Production deployment / restore drill | NOT VERIFIED | Runbook/checklist/static tests only; no deployment executed. |
+| Real application submission | NOT VERIFIED / intentionally unavailable | Submission remains `Submission Unconfirmed`; no portal adapter by design. |
 
 ## End-to-end / journey results
 
-Service-level journeys are covered by per-model tests (onboarding pieces,
-discovery→assessment→match→prepare→approve, verification evidence,
-notification dedup, approval exact-version) using HTTP TestClient and SQLite.
-Frontend dashboard pages are covered by Vitest/RTL/axe component tests and a
-production build. A fully automated browser/HTTP
-"register→verify→apply→submit" journey against live PostgreSQL/Redis is
-**not** run: those services and Docker are unavailable here. The
-approval/injection/401/403 security invariants are asserted directly. Real
-submission is intentionally `unconfirmed` (no portal adapter).
+Service-level journeys are covered by per-model HTTP TestClient + SQLite tests:
+onboarding pieces, discovery → assessment → match → prepare → approve,
+verification evidence, notification dedup, approval exact-version and
+unconfirmed submission invariants. Frontend dashboard pages have
+Vitest/RTL/axe component tests and a production build. A fully automated
+browser journey (`register → verify → apply → submit`) against live
+PostgreSQL/Redis is NOT VERIFIED because those services and Docker are
+unavailable here. Real submission confirmation is not implemented by design
+(`unconfirmed`, no auto-retry).
 
-## Deployment readiness
+## Documentation reconciliation
 
-CI workflow, prod compose override, runbook, and readiness checklist are added
-and statically tested. **No deployment was executed** (Docker/Postgres/Redis
-unavailable) → production deployment is NOT VERIFIED. See
-[DEPLOYMENT_RUNBOOK.md](../deployment/DEPLOYMENT_RUNBOOK.md) and
-[PRODUCTION_READINESS_CHECKLIST.md](../deployment/PRODUCTION_READINESS_CHECKLIST.md).
+- `README.md`, `docs/development/MODEL_COMPLETION_TRACKER.md`,
+  `docs/development/DATABASE_SETUP.md`, `docs/development/BACKEND_SETUP.md`,
+  `docs/development/FRONTEND_SETUP.md`,
+  `docs/development/WORKER_AND_INFRASTRUCTURE_SETUP.md`,
+  `docs/development/PROJECT_STRUCTURE.md`,
+  `docs/development/BRANCH_RECONCILIATION_PLAN.md`,
+  `docs/deployment/PRODUCTION_READINESS_CHECKLIST.md`,
+  `docs/deployment/DEPLOYMENT_RUNBOOK.md`, and
+  `docs/security/SECURITY_MODEL_AND_MODEL21_REPORT.md` were aligned with the
+  post-audit code state, current migration head `0015` / 44 tables, latest CI
+  result, and remaining runtime gaps.
+- `.env.example` documents `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`,
+  `LLM_API_KEY` (env-only secret) and the local `OBJECT_STORAGE_ROOT` adapter
+  with reserved S3-compatible endpoint; tests enforce settings/env sync.
 
-## Remaining blockers / not tested
+## Remaining risks / blockers
 
-- PostgreSQL runtime/RLS/permissions/JSONB, Redis runtime, Docker Compose full
-  runtime, live Celery/Beat, real LLM provider calls, external scholarship
-  source/portal integrations, Chrome extension in a real browser, full browser
-  student journey, production deployment, and actual submission confirmation.
-- Implementation gaps: Model 11 background/scheduled discovery ingestion is
-  not implemented (worker ingest endpoint only); Model 15 provider abstraction
-  is only exercised via the deterministic provider (no verified real LLM
-  connection).
-- Submission confirmation adapter (submissions remain `unconfirmed` without it).
-- Branch reconciliation is complete (PR #44 and PR #45 merged/closed); see
-  [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md).
+- PostgreSQL-specific behavior (RLS, roles/permissions, JSONB constraints) has
+  not been executed against a live PostgreSQL 16 instance; SQLite tests do not
+  prove production database behavior.
+- Redis, live Celery worker/Beat scheduling, and Docker Compose startup are not
+  runtime-verified.
+- No real LLM provider call, external scholarship-source integration, or portal
+  submission adapter has been exercised; deterministic/fixture adapters are
+  tested instead. Application submission intentionally remains unconfirmed.
+- Chrome extension has only manifest/invariant tests; no browser execution.
+- No browser E2E journey against a live API/database and no production
+  deployment, backup/restore drill, secret-manager wiring, dependency/container
+  vulnerability scan, or TLS/reverse-proxy verification has been performed.
+- External object storage and malware scanning are not implemented/verified;
+  local folder storage is the tested adapter.
+- The full test suite emits 4 non-failing warnings (Starlette TestClient
+  deprecation and a duplicate Celery test-task name); no test failures.
 
-## Anything that could not be tested
+## Final note
 
-See the per-item [N/T] markers in the readiness checklist and the security
-report's runtime-limitations section. Nothing incomplete is described as
-complete.
+Nothing incomplete is described as complete. All local runs above were executed
+in the available environment (`C:\Users\MY PC\Projects\OFYPFP\ScholarAI`); all
+unavailable infrastructure and external integrations are explicitly marked NOT
+VERIFIED.

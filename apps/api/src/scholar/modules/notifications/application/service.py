@@ -26,6 +26,19 @@ KIND_CATEGORY = {
     "expired_opportunity": "expired_notices",
     "application_update": "application_updates",
 }
+SUPPORTED_KINDS = frozenset(
+    {
+        "new_match",
+        "missing_document",
+        "missing_information",
+        "deadline_upcoming",
+        "application_update",
+        "ready_for_approval",
+        "browser_connection_problem",
+        "verification_changes",
+        "expired_opportunity",
+    }
+)
 
 
 def _category_for(kind: str) -> str | None:
@@ -52,6 +65,44 @@ class NotificationService:
             return True
         return bool(getattr(prefs, category))
 
+    def create_or_get(
+        self,
+        *,
+        user_id: uuid.UUID,
+        kind: str,
+        ref: dict[str, object],
+        dedupe_key: str,
+    ) -> tuple[Notification | None, bool]:
+        """Return ``(notification, created)`` for a deduplicated notification.
+
+        ``notification`` is None when user preferences suppress it. ``created``
+        is True only when a new row was written; False means an existing row
+        matched the dedupe key.
+        """
+        if kind not in SUPPORTED_KINDS:
+            raise ProblemException(
+                422, "invalid_notification_kind", "Unsupported notification kind."
+            )
+        if not self._wants_in_app(user_id, kind):
+            return None, False
+        existing = self._session.scalar(
+            select(Notification).where(
+                Notification.user_id == user_id,
+                Notification.dedupe_key == dedupe_key,
+            )
+        )
+        if existing is not None:
+            return existing, False
+        notification = Notification(
+            user_id=user_id,
+            kind=kind,
+            ref=ref,
+            dedupe_key=dedupe_key,
+        )
+        self._session.add(notification)
+        self._session.flush()
+        return notification, True
+
     def create(
         self,
         *,
@@ -63,26 +114,11 @@ class NotificationService:
         """Create a deduplicated notification if the user wants it.
 
         Returns None when the user's preferences suppress this kind/channel, or
-        when an identical dedupe_key already exists.
+        the existing notification when an identical dedupe_key already exists.
         """
-        if not self._wants_in_app(user_id, kind):
-            return None
-        existing = self._session.scalar(
-            select(Notification).where(
-                Notification.user_id == user_id,
-                Notification.dedupe_key == dedupe_key,
-            )
+        notification, _created = self.create_or_get(
+            user_id=user_id, kind=kind, ref=ref, dedupe_key=dedupe_key
         )
-        if existing is not None:
-            return existing
-        notification = Notification(
-            user_id=user_id,
-            kind=kind,
-            ref=ref,
-            dedupe_key=dedupe_key,
-        )
-        self._session.add(notification)
-        self._session.flush()
         return notification
 
     def list(
@@ -98,17 +134,11 @@ class NotificationService:
         if unread_only:
             stmt = stmt.where(Notification.read_at.is_(None))
         total = len(
-            list(
-                self._session.scalars(
-                    select(Notification).where(Notification.user_id == user_id)
-                )
-            )
+            list(self._session.scalars(select(Notification).where(Notification.user_id == user_id)))
         )
         items = list(
             self._session.scalars(
-                stmt.order_by(Notification.created_at.desc())
-                .offset(offset)
-                .limit(limit)
+                stmt.order_by(Notification.created_at.desc()).offset(offset).limit(limit)
             )
         )
         return items, total

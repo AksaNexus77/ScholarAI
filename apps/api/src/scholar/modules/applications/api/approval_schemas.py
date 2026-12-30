@@ -57,7 +57,7 @@ class SubmitResponse(BaseModel):
 class ReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    target: ApplicationStatus
+    target: Literal["under_review", "accepted", "rejected"]
 
 
 class ApplicationStatusResponse(BaseModel):

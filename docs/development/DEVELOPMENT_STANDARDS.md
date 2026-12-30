@@ -511,7 +511,7 @@ If diagnostic data beyond redacted metadata is needed during development, use sy
 | Storage | `OBJECT_STORAGE_ENDPOINT`, bucket names, region, credentials reference | Local folder adapter in dev; S3-compatible private storage in production. |
 | Auth/session | `SESSION_PEPPER`, `CSRF_SECRET`, `SESSION_IDLE_TTL` | Secrets from secret manager; session/token TTLs validated (proposed values in 07). |
 | Extension | `EXTENSION_TOKEN_TTL` | Pairing code TTL is fixed 5 minutes; token lifetime open (O-09). |
-| LLM/search | Provider name, model, base URL, `LLM_API_KEY`, `SEARCH_API_KEY`, per-user/per-day budget settings | Owner-supplied keys (A4); keys never logged/returned in API responses. |
+| LLM/search | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `SEARCH_API_KEY`, per-user/per-day budget settings | Owner-supplied keys (A4); keys never logged/returned in API responses. |
 | Email | Provider, from address, credentials reference | Provider/domain open (O-04). |
 | Observability | `OTEL_EXPORTER_OTLP_ENDPOINT`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | PII scrubbing enforced. |
 | Limits | Upload max bytes, fetch size/time/redirect limits, queue concurrency, rate limits | Defaults per docs 05/07; validate ranges at startup. |

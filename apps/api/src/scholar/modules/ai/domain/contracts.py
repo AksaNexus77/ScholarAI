@@ -10,10 +10,13 @@ instructions and cannot cause tool calls beyond the step's grants.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC
+from decimal import Decimal
 from typing import Any, Literal, Protocol
+from urllib.parse import urlsplit
 
 ToolPermission = Literal["research", "extract", "verify_assist", "explain", "match", "none"]
 
@@ -88,11 +91,27 @@ class ToolRegistry:
         if call.permission != grant:
             return ToolResult(ok=False, error="permission_mismatch")
         try:
-            if call.name == "fetch_source" and fetcher is not None:
-                content = fetcher(call.args.get("url", ""))
+            if call.name == "fetch_source":
+                if fetcher is None:
+                    return ToolResult(ok=False, error="fetcher_unavailable")
+                url = str(call.args.get("url", "")).strip()
+                parts = urlsplit(url)
+                if (
+                    parts.scheme not in {"http", "https"}
+                    or not parts.hostname
+                    or parts.username is not None
+                    or parts.password is not None
+                ):
+                    return ToolResult(ok=False, error="invalid_url")
+                content = fetcher(url)
                 return ToolResult(ok=True, data={"content": content}, untrusted=True)
-            if call.name == "read_document" and fetcher is not None:
-                content = fetcher(call.args.get("document_id", ""))
+            if call.name == "read_document":
+                if fetcher is None:
+                    return ToolResult(ok=False, error="fetcher_unavailable")
+                document_id = str(call.args.get("document_id", "")).strip()
+                if not document_id:
+                    return ToolResult(ok=False, error="missing_argument")
+                content = fetcher(document_id)
                 return ToolResult(ok=True, data={"content": content}, untrusted=True)
             if call.name == "check_deadline":
                 from datetime import datetime
@@ -127,13 +146,57 @@ def _deterministic_explanation(args: dict[str, Any]) -> str:
     return " ".join(parts)
 
 
+@dataclass(frozen=True)
+class ProviderResult:
+    """One provider completion with token/cost usage."""
+
+    output: dict[str, Any]
+    tokens: int = 0
+    cost: Decimal = Decimal("0")
+
+
+class ProviderError(RuntimeError):
+    """Provider call failed; message is a stable code without secrets or content."""
+
+
 class Provider(Protocol):
     """Minimal provider contract; outputs are validated before use."""
 
     name: str
 
-    def complete(self, *, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
-        ...
+    def complete(self, *, prompt: str, schema: dict[str, Any]) -> ProviderResult: ...
+
+
+def schema_defaults(schema: dict[str, Any]) -> dict[str, Any]:
+    """Build safe, non-fabricated values for a JSON object schema."""
+    properties = schema.get("properties", {})
+    if not isinstance(properties, dict):
+        return {}
+    return {
+        key: _schema_default(prop) if isinstance(prop, dict) else None
+        for key, prop in properties.items()
+        if isinstance(key, str)
+    }
+
+
+def _schema_default(prop: dict[str, Any]) -> Any:
+    if "default" in prop:
+        return prop["default"]
+    if "anyOf" in prop and isinstance(prop["anyOf"], list):
+        options = [option for option in prop["anyOf"] if isinstance(option, dict)]
+        if any(option.get("type") == "null" for option in options):
+            return None
+        return _schema_default(options[0]) if options else None
+    kind = prop.get("type")
+    defaults: dict[str, Any] = {
+        "string": "",
+        "array": [],
+        "object": {},
+        "integer": 0,
+        "number": 0.0,
+        "boolean": False,
+    }
+    return defaults.get(str(kind))
 
 
 class DeterministicProvider:
@@ -146,10 +209,8 @@ class DeterministicProvider:
 
     name = "deterministic"
 
-    def complete(self, *, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
-        # Echo the requested keys with safe, non-fabricated values.
-        keys = [key for key in schema.get("properties", {}) if isinstance(key, str)]
-        return dict.fromkeys(keys)
+    def complete(self, *, prompt: str, schema: dict[str, Any]) -> ProviderResult:
+        return ProviderResult(output=schema_defaults(schema))
 
 
 # --- Prompt-injection defenses -------------------------------------------
@@ -167,10 +228,14 @@ _INSTRUCTION_PATTERNS = (
 )
 
 
+_INSTRUCTION_REGEX = re.compile(
+    "|".join(re.escape(pattern) for pattern in _INSTRUCTION_PATTERNS), re.IGNORECASE
+)
+
+
 def looks_like_instruction_injection(text: str) -> bool:
     """Heuristic: detect text that tries to redirect the model or tools."""
-    lowered = text.lower()
-    return any(pattern in lowered for pattern in _INSTRUCTION_PATTERNS)
+    return _INSTRUCTION_REGEX.search(text) is not None
 
 
 def sanitize_untrusted(text: str, *, max_length: int = 8000) -> str:
@@ -181,11 +246,14 @@ def sanitize_untrusted(text: str, *, max_length: int = 8000) -> str:
     """
     clipped = text[:max_length]
     if looks_like_instruction_injection(clipped):
-        clipped = "[possible injection pattern masked] " + clipped
+        clipped = "[possible injection pattern masked] " + _INSTRUCTION_REGEX.sub(
+            "[redacted instruction]", clipped
+        )
     return f"<untrusted>{clipped}</untrusted>"
 
 
 # --- Bounded retries / timeouts -------------------------------------------
+
 
 @dataclass(frozen=True)
 class RetryPolicy:

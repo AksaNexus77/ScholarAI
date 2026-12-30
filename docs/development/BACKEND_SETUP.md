@@ -1,6 +1,6 @@
 # ScholarAI Backend Setup
 
-> **Status:** Model 03 authentication is implemented on `model/03-auth`. This guide covers the shared backend package under `apps/api/`; later profile and business modules remain pending.
+> **Status:** Models 01–22 are implemented on `develop` (migration head `0015`, 44 metadata tables). This guide covers the shared backend package under `apps/api/`; see [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) for audit evidence and runtime gaps.
 
 ## 1. Prerequisites
 
@@ -51,7 +51,7 @@ representations, and logs are redacted by `scholar.core.logging`.
 | `SESSION_PEPPER`, `CSRF_SECRET` | 32+ character secrets (local placeholders only) |
 | `SESSION_IDLE_TTL` | Session idle TTL such as `12h`, `30m`, or `45s` |
 | `EXTENSION_TOKEN_TTL` | Optional extension-token lifetime |
-| `LLM_API_KEY`, `SEARCH_API_KEY` | Optional owner-supplied keys |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `SEARCH_API_KEY` | Optional; provider defaults to `deterministic`, `openai_compatible` requires model, base URL, and key (HTTPS/non-local in production) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional OTLP endpoint |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Optional Sentry DSN and required environment tag |
 
@@ -82,10 +82,10 @@ GRANT CONNECT ON DATABASE scholarai TO scholar_app;
 Configuration lives at `apps/api/alembic.ini`; the environment script and
 migration templates live under `apps/api/migrations/`. The environment reads
 validated settings through `load_settings()` and uses the migration-role
-`DATABASE_URL`. No business tables or revisions exist in Model 01.
+`DATABASE_URL`. Migrations reach head `0015` (44 metadata tables).
 
 ```powershell
-# Apply migrations (no-op until later models add revisions)
+# Apply all migrations to head
 .venv\Scripts\alembic.exe -c apps/api/alembic.ini upgrade head
 
 # Other commands
@@ -157,7 +157,9 @@ shutdown.
 Test coverage includes configuration validation and secret masking, app
 startup/entry point, health/readiness success and failure, CORS and trusted
 hosts, RFC 7807 errors (404/405/409/422/500), request correlation, JSON
-logging/redaction, SQLAlchemy engine/session lifecycle, and Alembic discovery.
+logging/redaction, SQLAlchemy engine/session lifecycle, Alembic discovery, and
+all domain/worker/extension/deployment suites. Full local suite: **258 passed**
+(SQLite/in-process ASGI; see the final acceptance report).
 
 ## 7. Known limitations
 
@@ -170,8 +172,10 @@ logging/redaction, SQLAlchemy engine/session lifecycle, and Alembic discovery.
   download URLs are implemented under `documents`.
 - Profile completion and discovery readiness are derived from persisted
   profile, academic, professional, language, and document data.
-- Database foundation and authentication migration `0002` are implemented;
-  later business models remain pending.
+- All models 01–22 are implemented on `develop` through migration `0015`;
+  see `docs/development/FINAL_ACCEPTANCE_REPORT.md` for the audit status and
+  runtime-verification gaps (PostgreSQL/Redis/Docker/Celery live runtime not
+  verified locally).
 - `/readyz` requires live PostgreSQL and Redis services; it returns `503`
   when either is unreachable.
 - Synchronous SQLAlchemy is an intentional foundation choice; revisit via a

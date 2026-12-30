@@ -6,10 +6,11 @@ runtime limitations (external infrastructure unavailable).
 
 ## Verified in this environment
 
-- Full backend/worker test suite: **214 passed, 0 failed** (`pytest`).
+- Full backend/worker test suite: **258 passed, 0 failed** (`pytest`, SQLite/in-process ASGI, 2026-12-30 audit).
 - `ruff check apps/api/src workers tests`: **clean**.
-- `mypy apps/api/src workers`: **no issues** (134 source files).
+- `mypy`: **no issues** (168 source files).
 - `importlinter`: **1 contract kept, 0 broken**.
+- Frontend (`apps/web/`): typecheck, lint, **28 Vitest tests**, production build (20 static routes); GitHub Actions CI green on latest code commit `6469602` (run `52671689275`).
 - Model-specific suites for discovery, verification, eligibility, matching, AI
   orchestration, application preparation, approval/submission, notifications,
   dashboard, and the Chrome extension manifest/security invariants all pass.
@@ -43,13 +44,14 @@ runtime limitations (external infrastructure unavailable).
   ASGI. Database constraints were exercised on SQLite; PostgreSQL-specific
   behaviors (RLS, permissions, JSONB) are documented but not runtime-verified.
 - **Real LLM providers / external scholarship sources / portals**: not called.
-  AI uses the deterministic provider; discovery ingests synthetic candidates;
-  submission uses no adapter and is recorded `unconfirmed`.
+  AI defaults to the deterministic provider; an OpenAI-compatible adapter is
+  implemented and unit-tested but no live provider call was verified.
+  Discovery ingests controlled fixture candidates (no scraping); submission
+  uses no portal adapter and is recorded `unconfirmed`.
 - **Chrome browser execution**: extension manifest and source invariants are
   tested; the extension was not loaded into a browser.
-- **Frontend build**: the repository contains no Next.js frontend app; the
-  dashboard UI shell is not built (Model 19 provides the real-data backend
-  contract only).
+- **Frontend browser E2E**: the Next.js frontend builds and its 28 Vitest tests
+  pass, but no browser E2E journey against a live API/PostgreSQL has been run.
 
 ## Remaining risks / follow-ups
 
@@ -57,6 +59,6 @@ runtime limitations (external infrastructure unavailable).
   service containers.
 - Add dependency vulnerability scanning (e.g. `pip-audit`, `npm audit`) and
   accessibility (axe) checks to CI.
-- Add end-to-end tests with a headless browser once the frontend exists.
+- Add end-to-end tests with a headless browser against a live API/PostgreSQL.
 - Wire the submission confirmation adapter to a real portal client (with manual
   review) so submissions can be `confirmed` rather than `unconfirmed`.
