@@ -55,6 +55,43 @@ def get_current_user(
     )
 
 
+def get_current_account(
+    request: Request,
+    session: DB_SESSION_DEP,
+) -> CurrentUser:
+    """Resolve any authenticated account regardless of role (for admin routes)."""
+    access_token = request.cookies.get("scholar_session")
+    if access_token is None:
+        raise ProblemException(
+            401,
+            "invalid_or_revoked_token",
+            "A session is required.",
+        )
+    context = _auth_service(request).get_session(session, access_token)
+    return CurrentUser(
+        id=context.user.id,
+        email=context.user.email,
+        roles=context.user.roles,
+    )
+
+
+ACCOUNT_DEP = Annotated[CurrentUser, Depends(get_current_account)]
+
+
+def require_admin(user: ACCOUNT_DEP) -> CurrentUser:
+    """Allow only accounts holding the admin role."""
+    if "admin" not in user.roles:
+        raise ProblemException(
+            403,
+            "forbidden_role",
+            "An admin session is required.",
+        )
+    return user
+
+
+ADMIN_DEP = Annotated[CurrentUser, Depends(require_admin)]
+
+
 def require_csrf(
     request: Request,
     session: DB_SESSION_DEP,

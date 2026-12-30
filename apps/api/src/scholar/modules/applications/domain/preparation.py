@@ -152,9 +152,7 @@ def draft_from_facts(facts: StudentFacts, *, kind: str) -> Draft:
     if facts.language_tests:
         parts.append(
             "Languages: "
-            + "; ".join(
-                f"{test.get('test')} {test.get('score')}" for test in facts.language_tests
-            )
+            + "; ".join(f"{test.get('test')} {test.get('score')}" for test in facts.language_tests)
             + "."
         )
     if facts.experiences:
