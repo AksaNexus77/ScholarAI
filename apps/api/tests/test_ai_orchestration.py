@@ -175,6 +175,32 @@ def test_injection_context_rejected(tmp_path: Path) -> None:
     engine.dispose()
 
 
+def test_check_deadline_accepts_naive_and_aware_iso() -> None:
+    registry = ToolRegistry()
+    naive = registry.execute(
+        ToolCall(
+            name="check_deadline",
+            args={"deadline": "2099-01-01T00:00:00"},
+            permission="verify_assist",
+        ),
+        grant="verify_assist",
+    )
+    assert naive.ok is True
+    assert naive.data["past"] is False
+    assert isinstance(naive.data["days_remaining"], int)
+    aware = registry.execute(
+        ToolCall(
+            name="check_deadline",
+            args={"deadline": "2000-01-01T00:00:00+00:00"},
+            permission="verify_assist",
+        ),
+        grant="verify_assist",
+    )
+    assert aware.ok is True
+    assert aware.data["past"] is True
+    assert isinstance(aware.data["days_remaining"], int)
+
+
 def test_tool_permission_enforced() -> None:
     registry = ToolRegistry()
     # A "research" grant must not allow the "explain" tool.
@@ -540,6 +566,12 @@ def test_api_start_and_status_and_isolation(tmp_path: Path) -> None:
         body = started.json()
         assert body["status"] == "succeeded"
         workflow_id = body["workflow_id"]
+
+        listed = client.get("/ai/workflows?limit=1")
+        assert listed.status_code == 200
+        assert len(listed.json()) == 1
+        assert client.get("/ai/workflows?limit=0").status_code == 422
+        assert client.get("/ai/workflows?limit=101").status_code == 422
 
         # Another user cannot read the workflow.
         app2 = _api(tmp_path, other, factory)

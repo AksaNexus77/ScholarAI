@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -123,7 +123,7 @@ async def get_workflow(
 async def list_workflows(
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
-    limit: int = 20,
+    limit: int = Query(default=20, ge=1, le=100),
 ) -> list[WorkflowListItem]:
     """List the student's workflows (newest first)."""
     workflows = list(
