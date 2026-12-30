@@ -1,6 +1,6 @@
 # ScholarAI — Project Structure
 
-> **Status:** Model 01 foundation implemented. Backend (`apps/api/`), frontend (`apps/web/`), workers (`workers/`), local Compose/Dockerfiles (`infrastructure/` and root `docker-compose.yml`), tests, and setup guides exist. Business modules, authentication, database tables/migrations, extension, shared contracts, scripts, and CI workflows are still pending.
+> **Status:** This guide began as the Model 01 scaffold map; Models 01–22 are now implemented on `develop` (migration head `0015`, 44 metadata tables), including business modules, authentication, database migrations, workers, Chrome extension, scripts, and CI workflows. The layout and environment-variable inventory below remain authoritative; see [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) for audit status and runtime-verification gaps.
 > **Source of truth:** [09 — Project structure](../architecture/09-project-structure.md) defines the planned monorepo layout and module boundaries; [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) defines folder, naming, testing, configuration, security, and workflow rules. If this guide and those documents disagree, fix the drift in the same PR; changing a boundary requires updating the architecture docs and, for a hard-to-reverse choice, adding an ADR.
 
 ## 1. Layout decisions and template adaptation

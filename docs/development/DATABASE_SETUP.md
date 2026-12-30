@@ -1,6 +1,6 @@
 # ScholarAI Database Setup
 
-This guide covers the Model 02 database foundation. The authoritative schema
+This guide covers the database schema and setup. The authoritative schema
 baseline is [04 - Database Design](../architecture/04-database-design.md).
 
 ## Architecture
@@ -14,8 +14,10 @@ baseline is [04 - Database Design](../architecture/04-database-design.md).
 - The application sets `app.user_id` transaction-locally with `set_current_user()`.
 - Repositories and services must still filter by `user_id`; RLS is defense in depth.
 
-The initial migration creates 38 tables across 10 table-owning modules. The
-`admin` module owns no tables in Model 02.
+The initial migration created 38 tables across 10 table-owning modules; later
+models bring the current schema to **44 tables** at migration head **0015**
+(`verification_reviews`, `notification_preferences`, discovery provenance and
+`discovery_ingestion_failures` were added). The `admin` module owns no tables.
 
 ## Local setup
 
@@ -43,11 +45,12 @@ The migration role URL is `DATABASE_URL`; the application role URL is
 | Identity | `users`, `roles`, `user_roles`, `user_sessions`, `one_time_tokens` |
 | Profiles and fields | `student_profiles`, `academic_records`, `language_qualifications`, `skills`, `experiences`, `academic_fields`, `preferred_fields` |
 | Documents | `student_documents`, `document_versions` |
-| Scholarship catalogue | `scholarships`, `scholarship_cycles`, `scholarship_sources`, `scholarship_claims`, `scholarship_fields`, `scholarship_requirements`, `scholarship_funding`, `portal_policies` |
+| Scholarship catalogue and verification | `scholarships`, `scholarship_cycles`, `scholarship_sources`, `scholarship_claims`, `scholarship_fields`, `scholarship_requirements`, `scholarship_funding`, `portal_policies`, `verification_reviews` |
+| Discovery | `official_sources`, `discovery_runs`, `discovery_candidates`, `discovery_ingestion_failures` |
 | Assessment | `eligibility_assessments`, `scholarship_matches` |
 | Applications | `applications`, `application_versions`, `application_fields`, `application_documents`, `application_approvals`, `submission_records` |
 | Browser | `browser_connections`, `browser_commands` |
-| Notifications | `notifications` |
+| Notifications | `notifications`, `notification_preferences` |
 | AI state | `agent_workflows`, `agent_tasks`, `agent_logs` |
 | Audit and outbox | `audit_logs`, `outbox` |
 
@@ -137,9 +140,11 @@ connect to production or development PostgreSQL.
 
 - Docker, `psql`, and a live PostgreSQL server were unavailable in this
   environment, so live schema/RLS integration tests were not run.
-- The migration was validated by PostgreSQL offline SQL generation.
-- Repository and application workflows are intentionally not implemented.
-- Portal policies, one-time tokens, and AI state are storage-only proposed
-  additions from the architecture baseline.
-- Exact extension-token lifetime and production role naming remain outside
-  Model 02.
+- Alembic head is **0015** with **44 metadata tables**; offline SQL generation
+  and SQLite metadata tests pass locally. Live PostgreSQL verification (RLS,
+  roles/permissions, JSONB) remains NOT VERIFIED.
+- Module repositories, services, API routes, workers, and frontend features are
+  implemented and covered by local SQLite/in-process tests (full suite 258
+  passed); they are not PostgreSQL-runtime verified here.
+- Exact extension-token lifetime and production role naming remain open
+  deployment decisions.

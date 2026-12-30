@@ -1,6 +1,6 @@
 # ScholarAI Frontend Setup
 
-> **Status:** Model 01.4 frontend foundation implemented under `apps/web/`. It provides the accessible application shell, route placeholders, API client helper, and test/build tooling. Business features, authentication, and real data arrive in later models.
+> **Status:** The frontend (`apps/web/`) now includes the accessible shell, authentication/session UI, profile/records/documents/fields/languages forms, notifications, and real-data `/dashboard*` pages in addition to the API client and test/build tooling. See [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) for audit status and runtime gaps.
 
 ## 1. Prerequisites
 
@@ -47,7 +47,7 @@ Open `http://localhost:3000`. Hot module replacement is enabled by default.
 | `npm run typecheck` | Strict TypeScript check (`tsc --noEmit`). |
 | `npm test` / `npm run test:unit` | Vitest + React Testing Library + axe checks. |
 
-Verified commands for this foundation: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (18 tests), and `npm run build` with `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`.
+Verified commands on `develop` (2026-12-30): `npm run typecheck`, `npm run lint`, `npm test` (**28 passed**, 4 files), and `npm run build` (20 static routes) with `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`.
 
 ## 5. Structure
 
@@ -106,13 +106,13 @@ npm test
 
 Tests live in `apps/web/tests/` and cover route rendering, navigation/active state, reusable components, loading/error/not-found states, API client behavior, and accessibility checks.
 
-Browser end-to-end tests are not implemented yet; they will live under root `tests/e2e/` with the fake portal in later models.
+Browser end-to-end tests are not implemented or run in this environment; a live browser journey (`register → verify → apply → submit`) against PostgreSQL/Redis is NOT VERIFIED. Service-level HTTP tests and Vitest/RTL/axe component tests cover the implemented flows.
 
 ## 9. Known limitations
 
-- Routes are placeholders; no authentication, forms, data fetching, or business workflows exist.
-- The Chrome extension and generated shared API contracts are not implemented yet.
-- CI workflow files are not configured yet; run the commands above locally.
+- No browser E2E test suite against a live API/database has been run; frontend tests use mocked API responses.
+- The Chrome extension exists under `extension/` with manifest/security invariant tests, but it was not loaded in a real Chrome browser.
+- Production deployment of the Next.js app against live PostgreSQL/Redis has not been smoke-tested.
 - Color-contrast is verified through token design review rather than jsdom axe execution.
 
 ## 10. References

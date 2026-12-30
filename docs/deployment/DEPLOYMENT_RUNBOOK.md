@@ -15,7 +15,10 @@
 1. Copy `.env.example` to the production env store (not the repo).
 2. Set required values: `SCHOLAR_ENV=production`, `DATABASE_URL`,
    `DATABASE_APP_ROLE_URL`, `REDIS_URL`, `SESSION_PEPPER`, `CSRF_SECRET`,
-   and any object-storage/email settings if used.
+   and any object-storage/email settings if used. For a live LLM, set
+   `LLM_PROVIDER=openai_compatible`, `LLM_MODEL`, `LLM_BASE_URL`, and inject
+   `LLM_API_KEY` from the secret store; the default `deterministic` provider is
+   offline. Web builds require `NEXT_PUBLIC_API_BASE_URL`.
 3. Validate configuration starts the app and fails fast on missing required
    vars (see `scholar.core.config`).
 
@@ -38,14 +41,14 @@ docker compose ... up -d scheduler
 
 ## Health and readiness
 - Liveness: `GET /healthz` -> 200.
-- Readiness: `GET /readyz` (checks DB connectivity via `check_readiness`).
+- Readiness: `GET /readyz` (checks PostgreSQL and Redis connectivity via `check_readiness`).
 - Container healthchecks are defined in the prod compose override.
 
 ## Verification after deploy
 1. `GET /healthz` and `GET /readyz` return 200.
 2. Run a smoke registration/login in an isolated account (no real users).
-3. Confirm worker processes a task and the scheduler triggers the beat job
-   (`deadline-reminders`) without errors.
+3. Confirm the worker processes a task and the scheduler triggers the beat jobs
+   (`deadline-reminders` and `discovery-refresh`) without errors.
 4. Check structured logs for errors and confirm no secrets are logged.
 
 ## Backup / restore
