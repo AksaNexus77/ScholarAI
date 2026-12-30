@@ -90,7 +90,11 @@ class PreparationService:
             str(category)
             for category in self._session.scalars(
                 select(StudentDocument.category)
-                .where(StudentDocument.user_id == user_id)
+                .where(
+                    StudentDocument.user_id == user_id,
+                    StudentDocument.deleted_at.is_(None),
+                    StudentDocument.current_version_id.is_not(None),
+                )
                 .limit(100)
             )
         ]

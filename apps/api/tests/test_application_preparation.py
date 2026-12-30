@@ -20,6 +20,7 @@ from scholar.core.db import Base, get_db_session
 from scholar.core.errors import ProblemException
 from scholar.modules.applications.api.router import router as applications_router
 from scholar.modules.applications.application.preparation_service import PreparationService
+from scholar.modules.documents.infrastructure.models import DocumentVersion, StudentDocument
 from scholar.modules.identity.infrastructure.models import Role, User, UserRole
 from scholar.modules.identity.public import CurrentUser, get_current_user, require_csrf
 from scholar.modules.profiles.infrastructure.models import (
@@ -126,7 +127,13 @@ def _seed(session: Session, user_id: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
     return cycle.id, user_id
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
+def _api(
+    tmp_path: Path,
+    user_id: uuid.UUID,
+    factory: sessionmaker[Session],
+    *,
+    override_csrf: bool = True,
+) -> FastAPI:
     app = FastAPI()
     app.include_router(applications_router, prefix="/applications")
 
@@ -150,7 +157,8 @@ def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> 
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(
         id=user_id, email="a@example.com", roles=("student",)
     )
-    app.dependency_overrides[require_csrf] = lambda: None
+    if override_csrf:
+        app.dependency_overrides[require_csrf] = lambda: None
     return app
 
 
@@ -170,6 +178,47 @@ def test_prepare_creates_version_and_checklist(tmp_path: Path) -> None:
     assert result["status"] == "missing_information"
     doc_item = next(item for item in result["checklist"] if item["key"] == "documents")
     assert doc_item["satisfied"] is False
+    engine.dispose()
+
+
+def test_document_requirement_maps_categories_and_ignores_deleted(tmp_path: Path) -> None:
+    factory, engine = _factory(tmp_path / "docs.db")
+    session = factory()
+    cycle_id, user_id = _seed(session, uuid.uuid4())
+    requirement = session.scalar(select(ScholarshipRequirement))
+    assert requirement is not None
+    requirement.rule = {"require": ["cv"]}
+    document = StudentDocument(user_id=user_id, category="cv_resume")
+    session.add(document)
+    session.flush()
+    version = DocumentVersion(
+        document_id=document.id,
+        user_id=user_id,
+        number=1,
+        file_name="cv.pdf",
+        storage_key=f"test/{document.id}.pdf",
+        sha256="0" * 64,
+        mime="application/pdf",
+        size=10,
+    )
+    session.add(version)
+    session.flush()
+    document.current_version_id = version.id
+    session.commit()
+    engine.dispose()
+
+    service = PreparationService(session)
+    result = cast(_PrepareResult, service.prepare(user_id=user_id, cycle_id=cycle_id))
+    doc_item = next(item for item in result["checklist"] if item["key"] == "documents")
+    assert doc_item["satisfied"] is True
+    assert result["status"] == "ready_for_review"
+
+    document.deleted_at = datetime.now(UTC)
+    session.commit()
+    result = cast(_PrepareResult, service.prepare(user_id=user_id, cycle_id=cycle_id))
+    doc_item = next(item for item in result["checklist"] if item["key"] == "documents")
+    assert doc_item["satisfied"] is False
+    assert result["status"] == "missing_information"
     engine.dispose()
 
 
@@ -225,13 +274,18 @@ def test_api_isolation(tmp_path: Path) -> None:
         prepared = client.post(f"/applications/cycles/{cycle_id}/prepare")
         assert prepared.status_code == 200
         application_id = prepared.json()["application_id"]
+        owned = client.get(f"/applications/{application_id}/versions")
+        assert owned.status_code == 200
+        assert len(owned.json()) == 1
 
         # Another user's versions list for this application is empty/not found.
         app2 = _api(tmp_path, other, factory)
         with TestClient(app2) as client2:
             versions = client2.get(f"/applications/{application_id}/versions")
-            # The path is /applications/applications/{id}/versions due to nesting;
-            # the endpoint is owner-scoped so a non-owner cannot read it.
-            assert versions.status_code in (404, 200)
-            if versions.status_code == 200:
-                assert versions.json() == []
+            # The endpoint is owner-scoped so a non-owner cannot read it.
+            assert versions.status_code == 404
+
+    no_csrf_app = _api(tmp_path, owner, factory, override_csrf=False)
+    with TestClient(no_csrf_app) as client:
+        denied = client.post(f"/applications/cycles/{cycle_id}/prepare")
+        assert denied.status_code == 401
