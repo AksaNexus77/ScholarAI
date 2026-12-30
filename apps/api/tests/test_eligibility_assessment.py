@@ -203,7 +203,13 @@ def test_overall_status_unknown_never_passes() -> None:
     assert overall_status(criteria) == "unknown"
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
+def _api(
+    tmp_path: Path,
+    user_id: uuid.UUID,
+    factory: sessionmaker[Session],
+    *,
+    override_csrf: bool = True,
+) -> FastAPI:
     app = FastAPI()
     app.include_router(assessment_router, prefix="/assessment")
 
@@ -227,7 +233,8 @@ def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> 
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(
         id=user_id, email="s@example.com", roles=("student",)
     )
-    app.dependency_overrides[require_csrf] = lambda: None
+    if override_csrf:
+        app.dependency_overrides[require_csrf] = lambda: None
     return app
 
 
@@ -262,9 +269,19 @@ def test_api_assess_and_isolation(tmp_path: Path) -> None:
         assert body["result"] == "eligible"
         assessment_id = body["id"]
 
+        # The assessment survives the request transaction.
+        read = client.get(f"/assessment/assessments/{assessment_id}")
+        assert read.status_code == 200
+        assert read.json()["id"] == assessment_id
+
         # The other student cannot read the owner's assessment.
         app2 = _api(tmp_path, other, factory)
         with TestClient(app2) as client2:
             denied = client2.get(f"/assessment/assessments/{assessment_id}")
             assert denied.status_code == 404
+
+    no_csrf_app = _api(tmp_path, owner, factory, override_csrf=False)
+    with TestClient(no_csrf_app) as client:
+        denied = client.post(f"/assessment/cycles/{cycle_id}/assess", json={})
+        assert denied.status_code == 401
     engine.dispose()

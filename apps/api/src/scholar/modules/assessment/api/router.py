@@ -23,7 +23,11 @@ from scholar.modules.assessment.api.schemas import (
 from scholar.modules.assessment.application.service import EligibilityService
 from scholar.modules.assessment.domain.rules import StudentFact
 from scholar.modules.documents.infrastructure.models import StudentDocument
-from scholar.modules.identity.public import CurrentUser, get_current_user
+from scholar.modules.identity.public import (
+    CurrentUser,
+    get_current_user,
+    require_csrf,
+)
 from scholar.modules.profiles.infrastructure.models import (
     AcademicRecord,
     LanguageQualification,
@@ -33,6 +37,7 @@ from scholar.modules.profiles.infrastructure.models import (
 router = APIRouter(tags=["assessment"])
 DB_SESSION_DEP = Annotated[Session, Depends(get_db_session)]
 CURRENT_USER_DEP = Annotated[CurrentUser, Depends(get_current_user)]
+CSRF_DEP = Annotated[None, Depends(require_csrf)]
 
 
 def _assessment_service(request: Request, session: Session) -> EligibilityService:
@@ -150,18 +155,19 @@ async def assess_cycle(
     request: Request,
     session: DB_SESSION_DEP,
     current_user: CURRENT_USER_DEP,
+    _csrf: CSRF_DEP,
     payload: AssessRequest | None = None,
 ) -> AssessmentResponse:
     """Assess the caller against a cycle and persist the result."""
     service = EligibilityService(session)
     facts = _student_facts(session, current_user.id, payload)
-    return _to_response(
-        service.evaluate(
-            user_id=current_user.id,
-            cycle_id=cycle_id,
-            student=facts,
-        )
+    result = service.evaluate(
+        user_id=current_user.id,
+        cycle_id=cycle_id,
+        student=facts,
     )
+    session.commit()
+    return _to_response(result)
 
 
 @router.get("/assessments/{assessment_id}", response_model=AssessmentResponse)

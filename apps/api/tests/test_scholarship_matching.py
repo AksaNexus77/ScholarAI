@@ -151,7 +151,13 @@ def _assess(session: Session, user_id: uuid.UUID, cycle_id: uuid.UUID) -> uuid.U
     return uuid.UUID(str(result["id"]))
 
 
-def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> FastAPI:
+def _api(
+    tmp_path: Path,
+    user_id: uuid.UUID,
+    factory: sessionmaker[Session],
+    *,
+    override_csrf: bool = True,
+) -> FastAPI:
     app = FastAPI()
     app.include_router(matching_router, prefix="/assessment")
 
@@ -175,7 +181,8 @@ def _api(tmp_path: Path, user_id: uuid.UUID, factory: sessionmaker[Session]) -> 
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(
         id=user_id, email="s@example.com", roles=("student",)
     )
-    app.dependency_overrides[require_csrf] = lambda: None
+    if override_csrf:
+        app.dependency_overrides[require_csrf] = lambda: None
     return app
 
 
@@ -329,6 +336,13 @@ def test_api_list_and_match(tmp_path: Path) -> None:
 
     app = _api(tmp_path, student, factory)
     with TestClient(app) as client:
+        reevaluated = client.post("/assessment/reevaluate")
+        assert reevaluated.status_code == 200
+        assert reevaluated.json()["reevaluated"] == 1
+        persisted = client.get("/assessment/matches")
+        assert persisted.status_code == 200
+        assert persisted.json()["count"] == 1
+
         matched = client.post(f"/assessment/assessments/{assessment_id}/match")
         assert matched.status_code == 201
         body = matched.json()
@@ -339,4 +353,12 @@ def test_api_list_and_match(tmp_path: Path) -> None:
         assert listed.status_code == 200
         assert listed.json()["count"] >= 1
         assert listed.json()["matches"][0]["score"] == 100
+
+    no_csrf_app = _api(tmp_path, student, factory, override_csrf=False)
+    with TestClient(no_csrf_app) as client:
+        assert (
+            client.post(f"/assessment/assessments/{assessment_id}/match").status_code
+            == 401
+        )
+        assert client.post("/assessment/reevaluate").status_code == 401
     engine.dispose()
