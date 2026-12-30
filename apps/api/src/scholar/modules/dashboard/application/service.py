@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from scholar.modules.ai.infrastructure.models import AgentWorkflow
 from scholar.modules.applications.infrastructure.models import Application
+from scholar.modules.assessment.application.matching_service import MatchingService
 from scholar.modules.assessment.infrastructure.models import (
     EligibilityAssessment,
     ScholarshipMatch,
@@ -26,9 +27,7 @@ from scholar.modules.profiles.infrastructure.models import StudentProfile
 
 
 def _count(session: Session, table: Any, where: Any) -> int:
-    return int(
-        session.scalar(select(func.count()).select_from(table).where(where)) or 0
-    )
+    return int(session.scalar(select(func.count()).select_from(table).where(where)) or 0)
 
 
 class DashboardService:
@@ -37,9 +36,7 @@ class DashboardService:
 
     def overview(self, *, user_id: uuid.UUID) -> dict[str, object]:
         session = self._session
-        profile = session.scalar(
-            select(StudentProfile).where(StudentProfile.user_id == user_id)
-        )
+        profile = session.scalar(select(StudentProfile).where(StudentProfile.user_id == user_id))
         notifications, _ = self._notifications(user_id)
         unread = session.scalar(
             select(func.count())
@@ -62,23 +59,15 @@ class DashboardService:
                     EligibilityAssessment,
                     EligibilityAssessment.user_id == user_id,
                 ),
-                "matches": _count(
-                    session, ScholarshipMatch, ScholarshipMatch.user_id == user_id
-                ),
-                "applications": _count(
-                    session, Application, Application.user_id == user_id
-                ),
-                "workflows": _count(
-                    session, AgentWorkflow, AgentWorkflow.user_id == user_id
-                ),
+                "matches": _count(session, ScholarshipMatch, ScholarshipMatch.user_id == user_id),
+                "applications": _count(session, Application, Application.user_id == user_id),
+                "workflows": _count(session, AgentWorkflow, AgentWorkflow.user_id == user_id),
                 "browser_connections": _count(
                     session,
                     BrowserConnection,
                     BrowserConnection.user_id == user_id,
                 ),
-                "notifications": _count(
-                    session, Notification, Notification.user_id == user_id
-                ),
+                "notifications": _count(session, Notification, Notification.user_id == user_id),
             },
             "unread_notifications": int(unread or 0),
             "recent_notifications": [
@@ -92,9 +81,7 @@ class DashboardService:
             ],
         }
 
-    def _notifications(
-        self, user_id: uuid.UUID, limit: int = 50
-    ) -> tuple[list[Notification], int]:
+    def _notifications(self, user_id: uuid.UUID, limit: int = 50) -> tuple[list[Notification], int]:
         rows = list(
             self._session.scalars(
                 select(Notification)
@@ -103,26 +90,21 @@ class DashboardService:
                 .limit(limit)
             )
         )
-        total = _count(
-            self._session, Notification, Notification.user_id == user_id
-        )
+        total = _count(self._session, Notification, Notification.user_id == user_id)
         return rows, total
 
     def matches(self, *, user_id: uuid.UUID, limit: int = 50) -> dict[str, object]:
-        rows = list(
-            self._session.scalars(
-                select(ScholarshipMatch)
-                .where(ScholarshipMatch.user_id == user_id)
-                .order_by(ScholarshipMatch.score.desc())
-                .limit(limit)
-            )
-        )
+        rows = MatchingService(self._session).rank_all(user_id=user_id)[:limit]
         return {
             "matches": [
                 {
                     "id": str(m.id),
                     "assessment_id": str(m.assessment_id),
-                    "score": float(m.score),
+                    "cycle_id": str(m.cycle_id),
+                    "score": m.score,
+                    "outcome": m.outcome,
+                    "reasons": m.reasons,
+                    "missing": m.missing,
                 }
                 for m in rows
             ],
@@ -140,8 +122,7 @@ class DashboardService:
         )
         return {
             "applications": [
-                {"id": str(a.id), "cycle_id": str(a.cycle_id), "status": a.status}
-                for a in rows
+                {"id": str(a.id), "cycle_id": str(a.cycle_id), "status": a.status} for a in rows
             ],
             "count": len(rows),
         }

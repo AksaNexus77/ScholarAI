@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from scholar.core.db import Base, get_db_session
 from scholar.core.errors import ProblemException
+from scholar.modules.assessment.application.matching_service import MatchingService
 from scholar.modules.assessment.application.service import EligibilityService
 from scholar.modules.assessment.domain.rules import StudentFact
 from scholar.modules.dashboard.api.router import router as dashboard_router
@@ -47,9 +48,7 @@ def _factory(path: Path) -> tuple[sessionmaker[Session], Engine]:
         "admin",
     ):
         importlib.import_module(f"scholar.modules.{module}.infrastructure.models")
-    importlib.import_module(
-        "scholar.modules.scholarships.infrastructure.discovery_models"
-    )
+    importlib.import_module("scholar.modules.scholarships.infrastructure.discovery_models")
     engine = create_engine(f"sqlite:///{path}")
     Base.metadata.create_all(engine)
     return sessionmaker(bind=engine, class_=Session), engine
@@ -134,8 +133,11 @@ def _seed_user_with_activity(session: Session, email: str) -> uuid.UUID:
         gpa=3.5,
         gpa_scale=4.0,
     )
-    EligibilityService(session).evaluate(
+    assessment = EligibilityService(session).evaluate(
         user_id=user_id, cycle_id=cycle.id, student=facts
+    )
+    MatchingService(session).evaluate(
+        user_id=user_id, assessment_id=uuid.UUID(str(assessment["id"]))
     )
     NotificationService(session).create(
         user_id=user_id,
@@ -199,7 +201,20 @@ def test_matches_and_applications_are_owner_scoped(tmp_path: Path) -> None:
     with TestClient(app) as client:
         matches = client.get("/dashboard/matches")
         assert matches.status_code == 200
-        assert matches.json()["count"] >= 0  # may be 0 if no match computed
+        match_body = matches.json()
+        assert match_body["count"] == 1
+        match = match_body["matches"][0]
+        assert set(match) >= {
+            "id",
+            "assessment_id",
+            "cycle_id",
+            "score",
+            "outcome",
+            "reasons",
+            "missing",
+        }
+        assert isinstance(match["reasons"], list)
+        assert isinstance(match["missing"], list)
 
         # The other user sees only their own (empty) data.
         app2 = _api(tmp_path, other, factory)
