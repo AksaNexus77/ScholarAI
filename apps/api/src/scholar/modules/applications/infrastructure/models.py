@@ -51,9 +51,7 @@ class Application(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     cycle_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("scholarship_cycles.id", ondelete="RESTRICT"), nullable=False
     )
-    status: Mapped[str] = mapped_column(
-        Text, nullable=False, server_default=text("'discovered'")
-    )
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'discovered'"))
 
 
 class ApplicationVersion(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
@@ -167,6 +165,7 @@ class ApplicationApproval(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             "version_id",
             unique=True,
             postgresql_where=text("consumed_at IS NULL AND voided_at IS NULL"),
+            sqlite_where=text("consumed_at IS NULL AND voided_at IS NULL"),
         ),
         Index("ix_application_approvals_user_created", "user_id", "created_at"),
     )
@@ -176,15 +175,9 @@ class ApplicationApproval(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
-    consumed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    voided_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     void_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
