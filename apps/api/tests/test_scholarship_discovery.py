@@ -404,6 +404,31 @@ def test_register_and_list_sources(settings: Settings, tmp_path: Path) -> None:
     engine.dispose()
 
 
+def test_list_run_honors_limit_for_candidates(settings: Settings, tmp_path: Path) -> None:
+    factory, engine = _factory(tmp_path / "disc_limit.db")
+    session = factory()
+    user_id = _user(session)
+    service = _service(session)
+    run_id = _run(session, service, user_id)
+    service.execute(
+        session,
+        run_id=run_id,
+        user_id=user_id,
+        candidates=[
+            _draft("One", "https://ex.edu/limit-1"),
+            _draft("Two", "https://ex.edu/limit-2"),
+            _draft("Three", "https://ex.edu/limit-3"),
+        ],
+    )
+    full = service.list_run(session, run_id=run_id, user_id=user_id)
+    limited = service.list_run(session, run_id=run_id, user_id=user_id, limit=2)
+    assert full is not None and limited is not None
+    assert full["candidate_count"] == 3
+    assert len(cast(list[dict[str, object]], full["candidates"])) == 3
+    assert len(cast(list[dict[str, object]], limited["candidates"])) == 2
+    engine.dispose()
+
+
 def test_discovery_router_is_mounted_in_api_v1() -> None:
     from scholar.api.v1.router import router as v1_router
 
