@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, getApi, postApi, resolveApiBaseUrl } from "@/lib/api-client";
+import { listAcademicRecords } from "@/lib/academic-api";
 
 describe("api client", () => {
   afterEach(() => {
@@ -38,6 +39,21 @@ describe("api client", () => {
     expect(headers.get("Content-Type")).toBe("application/json");
     expect(headers.get("Accept")).toBe("application/json");
     expect(headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("does not require a CSRF token for GET resources", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8000");
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(listAcademicRecords()).resolves.toEqual([]);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((init.headers as Headers).get("X-CSRF-Token")).toBeNull();
   });
 
   it("parses RFC 7807 problem details into ApiError", async () => {

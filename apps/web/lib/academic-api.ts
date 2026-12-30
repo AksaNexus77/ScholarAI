@@ -63,7 +63,7 @@ async function request<T>(
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   headers.set("X-Request-Id", crypto.randomUUID());
-  if (options.method !== "GET") {
+  if ((options.method ?? "GET") !== "GET") {
     const csrf = getCsrfToken();
     if (csrf === null) {
       throw new Error("Fresh session context is required.");
