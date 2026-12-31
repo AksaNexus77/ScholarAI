@@ -158,8 +158,10 @@ Test coverage includes configuration validation and secret masking, app
 startup/entry point, health/readiness success and failure, CORS and trusted
 hosts, RFC 7807 errors (404/405/409/422/500), request correlation, JSON
 logging/redaction, SQLAlchemy engine/session lifecycle, Alembic discovery, and
-all domain/worker/extension/deployment suites. Full local suite: **258 passed**
-(SQLite/in-process ASGI; see the final acceptance report).
+all domain/worker/extension/deployment suites. Full local suite: **263 passed**
+(SQLite/in-process ASGI; worker suite **44 passed**; see the final acceptance
+report). Changed backend files pass `ruff format --check`; the repo-wide check
+still flags 16 pre-existing untouched files.
 
 ## 7. Known limitations
 

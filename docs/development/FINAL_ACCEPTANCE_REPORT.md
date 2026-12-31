@@ -8,21 +8,26 @@ Branch: `develop` (all audit work kept on `develop`; `main` untouched).
 **IMPLEMENTED BUT VERIFICATION INCOMPLETE**
 
 All 22 models are implemented on `develop`, verified defects from the audit are
-fixed and covered by regression tests, and all locally available automated
-checks pass. Production/runtime verification—including PostgreSQL/Redis/Docker,
-live Celery/Beat, real LLM calls, Chrome extension execution, browser E2E,
-production deployment, and real scholarship submission—remains incomplete and
-is marked NOT VERIFIED below.
+fixed and covered by regression tests, and all locally available functional,
+type, build, migration, and worker checks pass. Production/runtime
+verification—including PostgreSQL/Redis/Docker, live Celery/Beat, real LLM
+calls, Chrome extension execution, browser E2E, production deployment, and real
+scholarship submission—remains incomplete and is marked NOT VERIFIED below.
+Repo-wide backend `ruff format --check` and frontend Prettier checks also flag
+pre-existing formatting drift in untouched files; all changed backend files
+pass `ruff format --check`, and no frontend source was changed in this pass.
 
 ## Repository and branch state
 
 - Repository: `AksaNexus77/ScholarAI` (SHA-256 Git object format).
 - `main`: `87f0a41389fb8d931da0595d15aba299ffe88aaf2d210a7b0b9b1455bd0897ab`
   — not modified by this audit.
-- `develop` code head: `6469602` (`fix(web): do not require CSRF token for GET
-  resource requests`), 7 commits ahead of `main`:
-  `1ac37ee`, `acf1072`, `6c58786`, `cdc026c`, `6f9bdc7`, `b19dd97`, `6469602`.
-  A docs-only reconciliation commit follows on `develop`.
+- `develop` code head: `57d93be` (`fix(scholarships): honor discovery candidate
+  list limit`); this documentation update is the next commit, bringing
+  `develop` to 14 commits ahead of `main`: seven prior audit fixes (`1ac37ee`,
+  `acf1072`, `6c58786`, `cdc026c`, `6f9bdc7`, `b19dd97`, `6469602`), docs
+  reconciliation `38f5887`, five follow-up fixes (`e2a83c1`, `27758cc`,
+  `d14792e`, `b2cf616`, `57d93be`), and this documentation update.
 - No force-push, history rewrite, branch deletion, issue/PR creation,
   self-approval, protection bypass, or unreviewed merge was performed.
 - Existing PR #44 and PR #45 remain merged/closed from 2026-12-28
@@ -33,26 +38,33 @@ is marked NOT VERIFIED below.
 
 | Check | Command | Result |
 |---|---|---|
-| Full backend/worker suite | `.venv-audit\Scripts\python.exe -m pytest -q --basetemp="C:\Users\MY PC\AppData\Local\Temp\opencode\final-full-verify"` | **258 passed, 4 warnings** (SQLite + in-process ASGI; 4 non-failing warnings: Starlette TestClient deprecation and duplicate Celery test task name) |
-| Lint | `.venv-audit\Scripts\python.exe -m ruff check apps/api/src workers tests` | clean |
-| Type check | `.venv-audit\Scripts\python.exe -m mypy` | success, no issues in 168 source files |
-| Import boundaries | `.venv-audit\Scripts\python.exe -c "from importlinter.cli import lint_imports_command; lint_imports_command()"` | 1 contract kept, 0 broken (82 files, 83 dependencies) |
-| Migrations/schema | `.venv-audit\Scripts\python.exe -m pytest -q apps/api/tests/test_migrations.py apps/api/tests/test_database_schema.py --basetemp="C:\Users\MY PC\AppData\Local\Temp\opencode\schema-check"` | 8 passed; head `0015`; 44 metadata tables; offline SQL + downgrade verified |
-| Frontend type check | `npm run typecheck` in `apps/web` | clean |
-| Frontend lint | `npm run lint` in `apps/web` | clean |
-| Frontend tests | `npm test` in `apps/web` | 28 passed (4 files) |
-| Frontend production build | `npm run build` in `apps/web` | success (20 static routes) |
-| GitHub Actions CI | Latest code commit `6469602`, run `52671689275` | success (all jobs: backend, workers, extension, frontend, docker-build); `acf1072`, `6c58786`, `cdc026c`, `b19dd97` also green; `1ac37ee` failed mypy and was fixed in `acf1072` |
+| Full backend/worker suite | `.venv-audit\Scripts\python.exe -m pytest -q --basetemp="C:\Users\MY PC\AppData\Local\Temp\opencode\audit-full-2"` | **263 passed, 4 warnings, exit 0** (SQLite + in-process ASGI; non-failing warnings: Starlette TestClient deprecation and duplicate Celery test task names) |
+| Lint | `.venv-audit\Scripts\python.exe -m ruff check apps/api/src workers tests` | **all checks passed, exit 0** |
+| Format (changed files) | `.venv-audit\Scripts\python.exe -m ruff format --check <13 changed files>` | **13 files already formatted, exit 0** |
+| Format (repo-wide) | `.venv-audit\Scripts\python.exe -m ruff format --check apps/api/src workers tests` | exit 1: 16 pre-existing untouched files would be reformatted; not changed to keep scope limited |
+| Type check | `.venv-audit\Scripts\python.exe -m mypy` | **success, exit 0**, no issues in 168 source files |
+| Import boundaries | `.venv-audit\Scripts\python.exe -c "from importlinter.cli import lint_imports_command; lint_imports_command()"` | **1 contract kept, 0 broken, exit 0** (82 files, 83 dependencies) |
+| Dependency consistency | `.venv-audit\Scripts\python.exe -m pip check` | **no broken requirements, exit 0** |
+| Migrations/schema | `.venv-audit\Scripts\python.exe -m pytest -q apps/api/tests/test_migrations.py apps/api/tests/test_database_schema.py --basetemp="C:\Users\MY PC\AppData\Local\Temp\opencode\schema-check-2"` | **8 passed, exit 0**; head `0015`; 44 metadata tables; offline SQL + downgrade verified |
+| Alembic head | `.venv-audit\Scripts\python.exe -m alembic -c apps/api/alembic.ini heads` | `0015 (head)`, exit 0 |
+| Worker tests | `.venv-audit\Scripts\python.exe -m pytest -q tests/workers --basetemp="C:\Users\MY PC\AppData\Local\Temp\opencode\worker-tests-2"` | **44 passed, 3 warnings, exit 0** |
+| Worker registration/routing/Beat | `.venv-audit\Scripts\python.exe -c "<load .env.example; import celery_app; assert tasks/routes/Beat>"` | pass, exit 0: 3 worker tasks (`system.ping`, `notifications.deadline_reminders`, `research.run_discovery`), 7 queue routes, Beat jobs `deadline-reminders` + `discovery-refresh` |
+| Frontend type check | `npm run typecheck` in `apps/web` | **clean, exit 0** |
+| Frontend lint | `npm run lint` in `apps/web` | **clean, exit 0** |
+| Frontend format check | `npm run format:check` in `apps/web` | exit 1: 62 pre-existing untouched files flagged (Windows CRLF checkout + style drift); `npx prettier --check --end-of-line auto .` still flags 20 untouched files; no frontend source changed in this pass |
+| Frontend tests | `npm test` in `apps/web` | **28 passed (4 files), exit 0** |
+| Frontend production build | `npm run build` in `apps/web` | **success, exit 0** (20 static pages generated) |
+| Local runtime availability | `Get-Command docker, psql, pg_isready, redis-cli, redis-server`; listening ports 5432/6379 | all commands unavailable; no PostgreSQL/Redis listeners detected |
+| GitHub Actions CI | Prior code commit `6469602`, run `52671689275` | success (all jobs: backend, workers, extension, frontend, docker-build); new fix commits `e2a83c1..57d93be` and this docs update are locally verified but not CI-confirmed here |
 
 Additional audit evidence:
 
 - AST/source inventory of mutating API routes confirmed CSRF protection (or
   inline session-header token validation for identity refresh/reauth/logout/
   delete-account) on all mutating routes.
-- Targeted regression runs after fixes: assessment/matching 19 passed;
-  application preparation 19 passed; Model 17 approval 13 tests; Model 11
-  discovery suite 20 tests; Model 15 AI suite 15 tests; notification/worker
-  tests passed.
+- Targeted regression runs after fixes: notifications/dashboard/approval/AI/
+  discovery suites **64 passed**; full worker suite 44 passed; all changed
+  backend files pass `ruff format --check`.
 - `.env.example` remains documented-settings-synchronized (test-enforced), and
   contains no real secrets.
 
@@ -67,6 +79,11 @@ Additional audit evidence:
 | `6f9bdc7` | **Models 13/14 assessment & matching:** added CSRF to assessment/match routes and persisted assessment and re-evaluated match results via session commit; regression tests. |
 | `b19dd97` | **Model 16 application preparation:** added CSRF, canonical document category/alias mapping, and excluded soft-deleted/no-version documents from preparation; regression tests. |
 | `6469602` | **Model 19 dashboard/web API clients:** GET requests no longer require a CSRF token in academic/document/language/professional clients (`(options.method ?? "GET") !== "GET"`); regression test. |
+| `e2a83c1` | **Models 19/20 routing + notifications:** removed duplicate `/notifications` and `/dashboard` prefixes from the v1 router so canonical `/api/v1/notifications*` and `/api/v1/dashboard/*` paths resolve; filtered unread totals now use a filtered `COUNT`; regression tests for mounted OpenAPI paths and totals. |
+| `27758cc` | **Model 19 dashboard matches:** `/dashboard/matches` now uses `MatchingService.rank_all` and returns the complete owner-scoped contract fields (`cycle_id`, `outcome`, `reasons`, `missing`); regression test seeds a persisted match. |
+| `d14792e` | **Model 17 approval expiry:** expired open approvals are voided and audited as `expired` before a replacement row is inserted, avoiding the partial unique-index collision; SQLite schema now mirrors the partial index predicate; expiry regression test. |
+| `b2cf616` | **Model 15 AI orchestration:** `check_deadline` normalizes naive ISO datetimes as UTC; `GET /workflows` validates `limit` to 1–100; regression tests. |
+| `57d93be` | **Model 11 discovery:** `DiscoveryService.list_run(limit)` now passes the limit through to candidate and failure queries; regression test. |
 
 ## Per-model acceptance status (Models 01–22)
 
@@ -88,28 +105,29 @@ was exercised (see Runtime limitations).
 | 08 | Language Qualifications | `COMPLETE` | Owner-scoped language qualification CRUD covered by tests. |
 | 09 | Documents | `COMPLETE` | Private upload validation, versioning, soft delete, signed downloads, local folder storage covered by tests; production object storage/malware scanning not verified (documented adapter gap). |
 | 10 | Profile Completion | `COMPLETE` | Completion/readiness derived from persisted profile data and covered by tests. |
-| 11 | Scholarship Discovery | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Controlled fixture discovery pipeline with scheduled sweep, provenance, dedup, budget and API tests; no scraping; live Celery/Redis and external source integrations not verified. |
+| 11 | Scholarship Discovery | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Controlled fixture discovery pipeline with scheduled sweep, provenance, dedup, budget and API tests; `list_run(limit)` propagation fixed (`57d93be`); no scraping; live Celery/Redis and external source integrations not verified. |
 | 12 | Scholarship Verification | `COMPLETE` | Deterministic evidence checks, A1 rule, expiry/partial states, review queue and admin authz covered by tests. |
 | 13 | Eligibility Assessment | `COMPLETE` | Deterministic rules, explicit missing information, unknown-never-passes and input-hash idempotency covered; CSRF/commit fix `6f9bdc7` regression-tested. |
 | 14 | Scholarship Matching | `COMPLETE` | Hard eligibility gate, weighted ranking, rerun persistence covered; CSRF/commit fix `6f9bdc7` regression-tested. |
-| 15 | AI Orchestration & Agents | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Provider factory, deterministic default, OpenAI-compatible adapter, step validation, structured outputs, injection rejection, bounded failures/usage logging and CSRF covered by tests; live provider call not verified. |
+| 15 | AI Orchestration & Agents | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Provider factory, deterministic default, OpenAI-compatible adapter, step validation, structured outputs, injection rejection, bounded failures/usage logging and CSRF covered by tests; naive/aware deadline handling and `workflows` limit bounds fixed (`b2cf616`); live provider call not verified. |
 | 16 | Application Preparation | `COMPLETE` | Genuine-data drafts with origins, checklist/progress, immutable hash-bound versions, canonical document categories and soft-delete filtering covered; CSRF fix `b19dd97` regression-tested. |
-| 17 | Approval & Application Control | `COMPLETE` | Admin-only review/audit, orphan/void handling, exact-version single-use 24h approval, material-change voiding, concurrency/duplicate prevention, CSRF and preserved `unconfirmed` submission state covered by 13 tests; never auto-submits. Submission confirmation adapter is intentionally absent. |
+| 17 | Approval & Application Control | `COMPLETE` | Admin-only review/audit, orphan/void handling, exact-version single-use 24h approval, material-change voiding, expired-approval rotation with audit (`d14792e`), concurrency/duplicate prevention, CSRF and preserved `unconfirmed` submission state covered by 14 tests; SQLite schema mirrors the PostgreSQL partial approval index; never auto-submits. Submission confirmation adapter is intentionally absent. |
 | 18 | Chrome Extension | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Manifest V3 minimal permissions, background/popup/content scripts, no auto-submit/password/captcha/history invariants tested; not loaded in a real Chrome browser. |
-| 19 | Student Dashboard | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Real-data dashboard/matches/applications/agents UI consuming `/api/v1/dashboard/*`; typecheck, lint, 28 Vitest tests and build (20 routes) pass; GET CSRF fix `6469602`; browser E2E against live API not run. |
-| 20 | Notifications & Tracking | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Dedup, preferences/gating, persistent read state, aligned kinds, real deadline-reminder task and valid Beat schedule tested in-process; live Redis/Celery/Beat not verified. |
-| 21 | Testing & Security | `COMPLETE` | Security/regression suite (401/403, injection, submission invariant, extension/supply chain) passes; report updated; dependency/container vulnerability scans remain NOT VERIFIED. |
-| 22 | Deployment | `IMPLEMENTED — RUNTIME NOT VERIFIED` | CI workflow (checkout@v7, ruff, mypy, lint-imports, pytest, workers, extension, frontend, docker-build) passes on `6469602`; prod Compose override, runbook and readiness checklist statically tested; deployment not executed. |
+| 19 | Student Dashboard | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Real-data dashboard/matches/applications/agents UI consuming canonical `/api/v1/dashboard/*` paths (prefix fixed `e2a83c1`); `/dashboard/matches` returns full contract fields (`27758cc`); typecheck, lint, 28 Vitest tests and build (20 static pages) pass; GET CSRF fix `6469602`; browser E2E against live API not run. |
+| 20 | Notifications & Tracking | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Dedup, preferences/gating, persistent read state, aligned kinds, canonical mounted notification paths, filtered unread totals (`e2a83c1`), real deadline-reminder task and valid Beat schedule tested in-process; live Redis/Celery/Beat not verified. |
+| 21 | Testing & Security | `COMPLETE` | Security/regression suite (401/403, injection, approval expiry, route mounts, submission invariant, extension/supply chain) passes as part of 263-test local suite; report updated; dependency/container vulnerability scans remain NOT VERIFIED. |
+| 22 | Deployment | `IMPLEMENTED — RUNTIME NOT VERIFIED` | CI workflow (checkout@v7, ruff, mypy, lint-imports, pytest, workers, extension, frontend, docker-build) passed on prior code commit `6469602`; latest local fixes on `develop` pass local gates; prod Compose override, runbook and readiness checklist statically tested; deployment not executed. |
 
 ## Runtime verification matrix
 
 | Area | Status | Evidence / reason |
 |---|---|---|
-| Local automated backend/worker tests | VERIFIED | 258 passed on SQLite/in-process ASGI. |
-| Frontend unit/build checks | VERIFIED | typecheck, lint, 28 Vitest tests, production build (20 routes). |
-| Static/architecture checks | VERIFIED | ruff clean, mypy clean (168 files), import-linter 1 contract kept. |
+| Local automated backend/worker tests | VERIFIED | 263 passed on SQLite/in-process ASGI; worker-only 44 passed. |
+| Frontend unit/build checks | VERIFIED | typecheck, lint, 28 Vitest tests, production build (20 static pages). |
+| Static/architecture checks | VERIFIED (except repo-wide format baseline) | ruff check clean, mypy clean (168 files), import-linter 1 contract kept, changed files pass ruff format; repo-wide format checks retain pre-existing drift. |
 | Migration head/schema | VERIFIED (SQLite/offline SQL) | head `0015`, 44 tables, offline SQL + downgrade tests pass. |
-| CI for latest code commit | VERIFIED | GitHub Actions run `52671689275` on `6469602` succeeded. |
+| Worker registration/routing/Beat | VERIFIED (in-process) | 3 worker tasks registered, 7 queue routes, 2 Beat jobs validated by script and 44 worker tests. |
+| CI for latest pushed fixes | NOT VERIFIED | Prior GitHub Actions run `52671689275` on `6469602` succeeded; new fix commits `e2a83c1..57d93be` and this docs update are locally verified but not CI-confirmed here. |
 | PostgreSQL runtime (RLS/roles/JSONB) | NOT VERIFIED | No local PostgreSQL service. |
 | Redis runtime | NOT VERIFIED | No local Redis service. |
 | Docker/Compose runtime | NOT VERIFIED | Docker/Compose unavailable; static tests only. |
@@ -167,7 +185,12 @@ unavailable here. Real submission confirmation is not implemented by design
 - External object storage and malware scanning are not implemented/verified;
   local folder storage is the tested adapter.
 - The full test suite emits 4 non-failing warnings (Starlette TestClient
-  deprecation and a duplicate Celery test-task name); no test failures.
+  deprecation and duplicate Celery test-task names); no test failures.
+- Repo-wide backend `ruff format --check` flags 16 untouched files and frontend
+  `npm run format:check` flags 62 untouched files (Windows CRLF plus existing
+  style drift); all changed backend files pass `ruff format --check` and no
+  frontend files were modified. CI on the new fix commits is not confirmed in
+  this environment.
 
 ## Final note
 
