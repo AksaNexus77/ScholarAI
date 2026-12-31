@@ -11,9 +11,9 @@ ASGI (no PostgreSQL/Redis/Docker). GitHub Actions CI was green on prior
 post-audit code commit `6469602` (run `52671689275`), as well as `acf1072`,
 `6c58786`, `cdc026c`, and `b19dd97`; `1ac37ee` failed mypy and was fixed in
 `acf1072`. Fix commits `e2a83c1..57d93be` and docs commit `ee1e48f` passed CI
-(runs `52990332068` and `52991606678`, all five jobs); follow-up fixes
-`5943620` and `0ca4cf9` plus this documentation update are locally verified
-but not CI-confirmed here. See
+(runs `52990332068` and `52991606678`), and follow-up fixes `5943620`,
+`0ca4cf9` plus docs commit `cc0d691` passed CI run `52996922535` (all five
+jobs). This subsequent docs-only update is not CI-confirmed here. See
 [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) for the current audit
 evidence and per-model acceptance statuses.
 
@@ -39,8 +39,8 @@ evidence and per-model acceptance statuses.
 | 18 | Chrome Extension | develop | 94b3804 | Implemented / Tests Passed (manifest+invariants) | MV3 built; not loaded in a browser (N/T) |
 | 19 | Student Dashboard | develop | 63cfbd4 (+453a076, 6469602, e2a83c1, 27758cc) | Implemented (backend + UI) / Tests Passed (backend + frontend) | Real-data aggregation API + Next.js dashboard/matches/applications/agents pages; canonical `/api/v1/dashboard/*` paths; complete owner-scoped match fields; metadata in server layouts; Vitest API-base env; GET requests no longer require CSRF; typecheck/lint/28 Vitest tests/build pass locally; browser E2E N/T |
 | 20 | Notifications & Tracking | develop | cdc026c (+54b2ad1, e2a83c1, 0ca4cf9) | Implemented / Tests Passed | Dedup, preferences, persistent read state, aligned kind validation, canonical mounted notification paths, filtered unread totals, canonical admin dependency/plain admin payload contract, dedupe precedence over preference gating, real deadline-reminder task + valid Beat envelope; live Redis/Celery N/T |
-| 21 | Testing & Security | develop | ae88d6d (+ audit fixes) | Implemented / Tests Passed | Security/regression suite + report; full suite **267 passed** locally; latest fixes CI N/T |
-| 22 | Deployment | develop | 6f2ab31 (+6adb6df, 453a076, 7581e95) | Implemented (artifacts) / Tests Passed | CI workflow (checkout@v7, lint-imports, frontend job), prod compose override, runbook, readiness checklist, readiness tests; prior CI confirmed on `6469602`, latest fixes N/T; **deployment NOT executed** (N/T) |
+| 21 | Testing & Security | develop | ae88d6d (+ audit fixes) | Implemented / Tests Passed | Security/regression suite + report; full suite **267 passed** locally; CI run `52996922535` green through `cc0d691`; docs-only follow-up CI N/T |
+| 22 | Deployment | develop | 6f2ab31 (+6adb6df, 453a076, 7581e95) | Implemented (artifacts) / Tests Passed | CI workflow (checkout@v7, lint-imports, frontend job), prod compose override, runbook, readiness checklist, readiness tests; CI confirmed through `cc0d691` (run `52996922535`); **deployment NOT executed** (N/T) |
 
 ## Cross-cutting gates (all models)
 
@@ -68,8 +68,8 @@ evidence and per-model acceptance statuses.
   `acf1072`, `6c58786`, `cdc026c`, and `b19dd97` are green; `1ac37ee` failed
   mypy and was fixed in `acf1072`; fixes `e2a83c1..57d93be` and docs `ee1e48f`
   passed CI (runs `52990332068` / `52991606678`, all five jobs); follow-up
-  fixes `5943620` and `0ca4cf9` plus this docs update are locally verified but
-  not CI-confirmed here.
+  fixes `5943620`, `0ca4cf9` plus docs `cc0d691` passed CI run `52996922535`
+  (all five jobs); this subsequent docs-only update is not CI-confirmed here.
 
 ## Runtime limitations (global, not verified here)
 
@@ -93,12 +93,13 @@ evidence and per-model acceptance statuses.
   also merged/closed, with head `6adb6df` already contained via `528e880`.
 - `main` is untouched at
   `87f0a41389fb8d931da0595d15aba299ffe88aaf2d210a7b0b9b1455bd0897ab`.
-  `develop` is 17 commits ahead of `main` including this documentation update:
+  `develop` is 18 commits ahead of `main` including this documentation update:
   the seven prior audit fixes (`1ac37ee`, `acf1072`, `6c58786`, `cdc026c`,
   `6f9bdc7`, `b19dd97`, `6469602`), docs reconciliation `38f5887`, five
   follow-up fixes (`e2a83c1`, `27758cc`, `d14792e`, `b2cf616`, `57d93be`), docs
-  evidence `ee1e48f`, two final fixes (`5943620`, `0ca4cf9`), and this docs
-  update, with 0 commits missing from `main` and all work kept on `develop`.
+  evidence `ee1e48f`, two final fixes (`5943620`, `0ca4cf9`), docs/CI evidence
+  `cc0d691`, and this docs update, with 0 commits missing from `main` and all
+  work kept on `develop`.
 - No force-push, history rewrite, branch deletion, or `main` modification was
   performed. [BRANCH_RECONCILIATION_PLAN.md](BRANCH_RECONCILIATION_PLAN.md) is
   the completed historical record.

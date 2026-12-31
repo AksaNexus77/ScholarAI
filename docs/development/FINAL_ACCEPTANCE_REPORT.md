@@ -23,12 +23,13 @@ pass `ruff format --check`, and no frontend source was changed in this pass.
 - `main`: `87f0a41389fb8d931da0595d15aba299ffe88aaf2d210a7b0b9b1455bd0897ab`
   — not modified by this audit.
 - `develop` code head: `0ca4cf9` (`fix(notifications): fix admin body contract
-  and dedupe ordering`); this documentation update is the next commit, bringing
-  `develop` to 17 commits ahead of `main`: seven prior audit fixes (`1ac37ee`,
-  `acf1072`, `6c58786`, `cdc026c`, `6f9bdc7`, `b19dd97`, `6469602`), docs
-  reconciliation `38f5887`, five follow-up fixes (`e2a83c1`, `27758cc`,
-  `d14792e`, `b2cf616`, `57d93be`), docs evidence `ee1e48f`, two final fixes
-  (`5943620`, `0ca4cf9`), and this documentation update.
+  and dedupe ordering`); CI/docs evidence `cc0d691` and this documentation
+  update bring `develop` to 18 commits ahead of `main`: seven prior audit fixes
+  (`1ac37ee`, `acf1072`, `6c58786`, `cdc026c`, `6f9bdc7`, `b19dd97`,
+  `6469602`), docs reconciliation `38f5887`, five follow-up fixes (`e2a83c1`,
+  `27758cc`, `d14792e`, `b2cf616`, `57d93be`), docs evidence `ee1e48f`, two
+  final fixes (`5943620`, `0ca4cf9`), docs/CI evidence `cc0d691`, and this
+  documentation update.
 - No force-push, history rewrite, branch deletion, issue/PR creation,
   self-approval, protection bypass, or unreviewed merge was performed.
 - Existing PR #44 and PR #45 remain merged/closed from 2026-12-28
@@ -56,7 +57,7 @@ pass `ruff format --check`, and no frontend source was changed in this pass.
 | Frontend tests | `npm test` in `apps/web` | **28 passed (4 files), exit 0** |
 | Frontend production build | `npm run build` in `apps/web` | **success, exit 0** (20 static pages generated) |
 | Local runtime availability | `Get-Command docker, psql, pg_isready, redis-cli, redis-server`; listening ports 5432/6379 | all commands unavailable; no PostgreSQL/Redis listeners detected |
-| GitHub Actions CI | Prior code commit `6469602` run `52671689275`; `ee1e48f` runs `52990332068`/`52991606678` | success (all jobs: backend, workers, extension, frontend, docker-build); final fix commits `5943620`, `0ca4cf9` and this docs update are locally verified but not CI-confirmed here |
+| GitHub Actions CI | Prior code commit `6469602` run `52671689275`; `ee1e48f` runs `52990332068`/`52991606678`; `cc0d691` run `52996922535` | success (all jobs: backend, workers, extension, frontend, docker-build); this subsequent docs-only update is not CI-confirmed here |
 
 Additional audit evidence:
 
@@ -121,7 +122,7 @@ was exercised (see Runtime limitations).
 | 19 | Student Dashboard | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Real-data dashboard/matches/applications/agents UI consuming canonical `/api/v1/dashboard/*` paths (prefix fixed `e2a83c1`); `/dashboard/matches` returns full contract fields (`27758cc`); typecheck, lint, 28 Vitest tests and build (20 static pages) pass; GET CSRF fix `6469602`; browser E2E against live API not run. |
 | 20 | Notifications & Tracking | `IMPLEMENTED — RUNTIME NOT VERIFIED` | Dedup, preferences/gating, persistent read state, aligned kinds, canonical mounted notification paths, filtered unread totals (`e2a83c1`), canonical admin dependency/plain payload contract and dedupe precedence over preference gating (`0ca4cf9`), real deadline-reminder task and valid Beat schedule tested in-process; live Redis/Celery/Beat not verified. |
 | 21 | Testing & Security | `COMPLETE` | Security/regression suite (401/403, injection, approval expiry, route mounts, submission invariant, extension/supply chain) passes as part of 267-test local suite; report updated; dependency/container vulnerability scans remain NOT VERIFIED. |
-| 22 | Deployment | `IMPLEMENTED — RUNTIME NOT VERIFIED` | CI workflow (checkout@v7, ruff, mypy, lint-imports, pytest, workers, extension, frontend, docker-build) passed on prior code commit `6469602` and docs/code through `ee1e48f`; latest local fixes on `develop` pass local gates; prod Compose override, runbook and readiness checklist statically tested; deployment not executed. |
+| 22 | Deployment | `IMPLEMENTED — RUNTIME NOT VERIFIED` | CI workflow (checkout@v7, ruff, mypy, lint-imports, pytest, workers, extension, frontend, docker-build) passed on prior code commit `6469602`, through `ee1e48f`, and on final fixes/docs commit `cc0d691` (run `52996922535`); prod Compose override, runbook and readiness checklist statically tested; deployment not executed. |
 
 ## Runtime verification matrix
 
@@ -132,7 +133,7 @@ was exercised (see Runtime limitations).
 | Static/architecture checks | VERIFIED (except repo-wide format baseline) | ruff check clean, mypy clean (168 files), import-linter 1 contract kept, changed files pass ruff format; repo-wide format checks retain pre-existing drift. |
 | Migration head/schema | VERIFIED (SQLite/offline SQL) | head `0015`, 44 tables, offline SQL + downgrade tests pass. |
 | Worker registration/routing/Beat | VERIFIED (in-process) | 3 worker tasks registered, 7 queue routes, 2 Beat jobs validated by script and 44 worker tests. |
-| CI for latest pushed fixes | NOT VERIFIED | GitHub Actions runs `52990332068`/`52991606678` on `ee1e48f` succeeded (all five jobs); final fix commits `5943620`, `0ca4cf9` and this docs update are locally verified but not CI-confirmed here. |
+| CI for latest pushed fixes | VERIFIED through `cc0d691` | GitHub Actions runs `52990332068`/`52991606678` on `ee1e48f` and run `52996922535` on `cc0d691` (final fixes `5943620`, `0ca4cf9` + docs) succeeded for all five jobs; only the subsequent docs-only update is not CI-confirmed here. |
 | PostgreSQL runtime (RLS/roles/JSONB) | NOT VERIFIED | No local PostgreSQL service. |
 | Redis runtime | NOT VERIFIED | No local Redis service. |
 | Docker/Compose runtime | NOT VERIFIED | Docker/Compose unavailable; static tests only. |
@@ -197,8 +198,9 @@ unavailable here. Real submission confirmation is not implemented by design
 - Repo-wide backend `ruff format --check` flags 16 untouched files and frontend
   `npm run format:check` flags 62 untouched files (Windows CRLF plus existing
   style drift); all changed backend files pass `ruff format --check` and no
-  frontend files were modified. CI on the final fix commits is not confirmed in
-  this environment.
+  frontend files were modified. CI run `52996922535` on `cc0d691` confirmed the
+  final fixes; only the subsequent docs-only update is not CI-confirmed in this
+  environment.
 
 ## Final note
 

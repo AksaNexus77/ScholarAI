@@ -62,7 +62,7 @@ See [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) and
 
 - `main` remains untouched at
   `87f0a41389fb8d931da0595d15aba299ffe88aaf2d210a7b0b9b1455bd0897ab`.
-- `develop` code head is `0ca4cf9`, 17 commits ahead of `main` including this
+- `develop` code head is `0ca4cf9`, 18 commits ahead of `main` including this
   documentation update: seven prior audit fixes (`1ac37ee` Model 11 controlled
   discovery, `acf1072` Model 15 configurable provider, `6c58786` Model 17
   approval controls, `cdc026c` notifications/deadline-reminder fixes, `6f9bdc7`
@@ -71,15 +71,16 @@ See [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) and
   `38f5887`, five follow-up fixes (`e2a83c1` canonical notification/dashboard
   routes + filtered totals, `27758cc` full dashboard match fields, `d14792e`
   expired approval rotation/audit, `b2cf616` deadline timezone/limit bounds,
-  `57d93be` discovery list limit), docs evidence `ee1e48f`, and two final fixes
+  `57d93be` discovery list limit), docs evidence `ee1e48f`, two final fixes
   (`5943620` AI non-terminal rerun skips succeeded tasks, `0ca4cf9` canonical
-  notifications admin dependency/payload and dedupe precedence).
+  notifications admin dependency/payload and dedupe precedence), docs/CI
+  evidence `cc0d691`, and this docs update.
 - Latest confirmed CI results: **success** on prior code commit `6469602` (run
-  `52671689275`), and on `ee1e48f` (runs `52990332068` / `52991606678`, all five
-  jobs); `acf1072`, `6c58786`, `cdc026c`, and `b19dd97` also passed; `1ac37ee`
-  failed mypy and was fixed in `acf1072`. Final fixes `5943620`, `0ca4cf9` and
-  this docs update are locally verified but not CI-confirmed here. No new PR
-  was opened by this audit.
+  `52671689275`), on `ee1e48f` (runs `52990332068` / `52991606678`), and on
+  `cc0d691` (run `52996922535`, all five jobs); `acf1072`, `6c58786`,
+  `cdc026c`, and `b19dd97` also passed; `1ac37ee` failed mypy and was fixed in
+  `acf1072`. Only the subsequent docs-only update is not CI-confirmed here. No
+  new PR was opened by this audit.
 - Global runtime gaps (PostgreSQL/Redis/Docker/Celery/Beat, live LLM/external
   sources, Chrome execution, browser E2E, production deployment, real
   submission) remain NOT VERIFIED; see the final acceptance report.
