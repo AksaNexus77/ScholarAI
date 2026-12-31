@@ -110,10 +110,12 @@ with clearly marked proposals for gaps where the project brief extends the PDF.
 Verified locally on SQLite / in-process ASGI / Node (see the final acceptance
 report for exact commands and counts):
 
-- Backend/workers: `pytest -q` **263 passed**; worker suite **44 passed**;
-  `ruff check apps/api/src workers tests` clean; changed files pass
-  `ruff format --check` (repo-wide check still flags 16 pre-existing untouched
-  files); `mypy` clean (168 files); `import-linter` 1 contract kept.
+- Backend/workers: `pytest -q` **267 passed, 0 failed** with 4 non-failing
+  warnings (Starlette TestClient deprecation and duplicate Celery test-task
+  names; SQLite/in-process ASGI); worker suite **44 passed**; `ruff check
+  apps/api/src workers tests` clean; changed files pass `ruff format --check`
+  (repo-wide check still flags 16 pre-existing untouched files); `mypy` clean
+  (168 files); `import-linter` 1 contract kept.
 - Migration head `0015`, 44 metadata tables; 8 migration/schema tests pass,
   including offline SQL and downgrade coverage.
 - Worker registration/routing/Beat validated in-process: 3 worker tasks,
@@ -121,10 +123,17 @@ report for exact commands and counts):
 - Frontend (`apps/web/`): `npm run typecheck`, `npm run lint`, `npm test`
   (**28 passed**, 4 files), and `npm run build` (20 static pages) pass;
   `npm run format:check` still flags 62 pre-existing files (CRLF/style drift).
-- GitHub Actions CI: prior code commit `6469602` green (run `52671689275`);
-  `1ac37ee` failed mypy and was fixed in `acf1072`; the later fix commits
-  `e2a83c1..57d93be` are locally verified but not CI-confirmed here.
+- GitHub Actions CI: green through pushed `develop` HEAD `896e787` — run
+  `52996922535` on `cc0d691` and run `52997345414` on `896e787` each succeeded
+  for all five jobs (`backend`, `workers`, `frontend`, `extension`,
+  `docker-build`); earlier runs on `ee1e48f` (`52990332068` / `52991606678`)
+  and `6469602` (`52671689275`) were also green. Edits after `896e787` are not
+  yet CI-confirmed.
+- Branch snapshot at audit (before this docs commit): `develop` and
+  `origin/develop` are identical at `896e787`
+  (0 ahead/0 behind); local `main` is `87f0a41` (0 ahead/16 behind
+  `origin/main`); remote `origin/main` is `ebc59e7`; `develop` versus
+  `origin/main` is 4 ahead/2 behind (merge base `ee1e48f`).
 - **Not verified here:** PostgreSQL/Redis/Docker runtime, live Celery/Beat,
   real LLM provider calls or external scholarship sources, Chrome extension in
-  a browser, browser E2E journey, production deployment, real submission, and
-  CI confirmation for the latest fix commits.
+  a browser, browser E2E journey, production deployment, and real submission.
