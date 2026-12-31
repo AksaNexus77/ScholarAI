@@ -121,6 +121,10 @@ class ToolRegistry:
                     # No deadline supplied: report neutral, do not treat as error.
                     return ToolResult(ok=True, data={"past": False, "days_remaining": None})
                 deadline = datetime.fromisoformat(str(deadline_raw))
+                if deadline.tzinfo is None:
+                    deadline = deadline.replace(tzinfo=UTC)
+                else:
+                    deadline = deadline.astimezone(UTC)
                 now = datetime.now(UTC)
                 return ToolResult(
                     ok=True,

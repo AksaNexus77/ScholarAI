@@ -47,7 +47,7 @@ Open `http://localhost:3000`. Hot module replacement is enabled by default.
 | `npm run typecheck` | Strict TypeScript check (`tsc --noEmit`). |
 | `npm test` / `npm run test:unit` | Vitest + React Testing Library + axe checks. |
 
-Verified commands on `develop` (2026-12-30): `npm run typecheck`, `npm run lint`, `npm test` (**28 passed**, 4 files), and `npm run build` (20 static routes) with `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`.
+Verified commands on `develop` (2026-12-30): `npm run typecheck`, `npm run lint`, `npm test` (**28 passed**, 4 files), and `npm run build` (20 static pages) with `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`. `npm run format:check` currently exits 1 on 62 pre-existing files (Windows CRLF checkout plus existing style drift); no frontend source was changed in the latest audit pass, and `npx prettier --check --end-of-line auto .` still flags 20 untouched files.
 
 ## 5. Structure
 

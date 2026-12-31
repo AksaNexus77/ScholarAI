@@ -62,15 +62,21 @@ See [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) and
 
 - `main` remains untouched at
   `87f0a41389fb8d931da0595d15aba299ffe88aaf2d210a7b0b9b1455bd0897ab`.
-- `develop` code head is `6469602`, 7 commits ahead of `main`:
-  `1ac37ee` (Model 11 controlled discovery), `acf1072` (Model 15 configurable
-  provider), `6c58786` (Model 17 approval controls), `cdc026c` (notifications /
-  deadline-reminder worker fixes), `6f9bdc7` (assessment/matching CSRF and
-  commit), `b19dd97` (application preparation CSRF and document categories),
-  `6469602` (web GET CSRF fix), plus a docs-only reconciliation commit.
-- Latest CI result on code commit `6469602`: **success** (run `52671689275`);
-  `acf1072`, `6c58786`, `cdc026c`, and `b19dd97` also passed; `1ac37ee` failed
-  mypy and was fixed in `acf1072`. No new PR was opened by this audit.
+- `develop` code head is `57d93be`, 14 commits ahead of `main` including this
+  documentation update: seven prior audit fixes (`1ac37ee` Model 11 controlled
+  discovery, `acf1072` Model 15 configurable provider, `6c58786` Model 17
+  approval controls, `cdc026c` notifications/deadline-reminder fixes, `6f9bdc7`
+  assessment/matching CSRF and commit, `b19dd97` application preparation CSRF
+  and document categories, `6469602` web GET CSRF fix), docs reconciliation
+  `38f5887`, and five follow-up fixes (`e2a83c1` canonical notification/dashboard
+  routes + filtered totals, `27758cc` full dashboard match fields, `d14792e`
+  expired approval rotation/audit, `b2cf616` deadline timezone/limit bounds,
+  `57d93be` discovery list limit).
+- Latest confirmed CI result on prior code commit `6469602`: **success** (run
+  `52671689275`); `acf1072`, `6c58786`, `cdc026c`, and `b19dd97` also passed;
+  `1ac37ee` failed mypy and was fixed in `acf1072`. Fixes `e2a83c1..57d93be`
+  and this docs update are locally verified but not CI-confirmed here. No new
+  PR was opened by this audit.
 - Global runtime gaps (PostgreSQL/Redis/Docker/Celery/Beat, live LLM/external
   sources, Chrome execution, browser E2E, production deployment, real
   submission) remain NOT VERIFIED; see the final acceptance report.

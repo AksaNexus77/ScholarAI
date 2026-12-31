@@ -451,13 +451,22 @@ class DiscoveryService:
         )
 
     def _run_dict(
-        self, session: Session, run: DiscoveryRun, *, include_candidates: bool
+        self,
+        session: Session,
+        run: DiscoveryRun,
+        *,
+        include_candidates: bool,
+        limit: int = 100,
     ) -> dict[str, object]:
         candidates = (
-            self._repository.list_candidates(session, run_id=run.id) if include_candidates else []
+            self._repository.list_candidates(session, run_id=run.id, limit=limit)
+            if include_candidates
+            else []
         )
         failures = (
-            self._repository.list_failures(session, run_id=run.id) if include_candidates else []
+            self._repository.list_failures(session, run_id=run.id, limit=limit)
+            if include_candidates
+            else []
         )
         return {
             "id": str(run.id),
@@ -511,7 +520,7 @@ class DiscoveryService:
         run = self._repository.get_run(session, run_id)
         if run is None or run.user_id != user_id:
             return None
-        return self._run_dict(session, run, include_candidates=True)
+        return self._run_dict(session, run, include_candidates=True, limit=limit)
 
     def list_runs(
         self,

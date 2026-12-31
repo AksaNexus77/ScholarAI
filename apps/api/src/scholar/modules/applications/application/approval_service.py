@@ -65,17 +65,17 @@ class ApprovalService:
             raise ProblemException(404, "version_not_found", "Application version not found.")
         return version
 
-    def _live_approval(self, version: ApplicationVersion) -> ApplicationApproval | None:
-        now = datetime.now(UTC)
-        return self._session.scalar(
-            select(ApplicationApproval)
-            .where(
-                ApplicationApproval.version_id == version.id,
-                ApplicationApproval.consumed_at.is_(None),
-                ApplicationApproval.voided_at.is_(None),
-                ApplicationApproval.expires_at > now,
+    def _open_approvals(self, version: ApplicationVersion) -> list[ApplicationApproval]:
+        return list(
+            self._session.scalars(
+                select(ApplicationApproval)
+                .where(
+                    ApplicationApproval.version_id == version.id,
+                    ApplicationApproval.consumed_at.is_(None),
+                    ApplicationApproval.voided_at.is_(None),
+                )
+                .with_for_update()
             )
-            .with_for_update()
         )
 
     def _record_status_change(
@@ -130,15 +130,34 @@ class ApprovalService:
                 "Application must be ready for review before approval.",
             )
 
-        live = self._live_approval(version)
-        if live is not None:
-            return self._approval_payload(live)
+        now = datetime.now(UTC)
+        open_approvals = self._open_approvals(version)
+        for candidate in open_approvals:
+            expires = self._aware(candidate.expires_at)
+            if expires is not None and expires > now:
+                return self._approval_payload(candidate)
+        for expired in open_approvals:
+            expired.voided_at = now
+            expired.void_reason = "expired"
+            record_audit_event(
+                self._session,
+                actor_id=user_id,
+                actor_type="student",
+                action="application.approval_voided",
+                entity_type="application",
+                entity_id=application_id,
+                metadata={
+                    "approval_id": str(expired.id),
+                    "version_id": str(version.id),
+                    "reason_code": "expired",
+                },
+            )
 
         approval = ApplicationApproval(
             version_id=version.id,
             user_id=user_id,
             hash=version.hash,
-            expires_at=datetime.now(UTC) + APPROVAL_TTL,
+            expires_at=now + APPROVAL_TTL,
         )
         self._session.add(approval)
         self._session.flush()

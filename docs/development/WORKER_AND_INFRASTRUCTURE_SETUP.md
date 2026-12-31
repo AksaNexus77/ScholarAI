@@ -164,7 +164,7 @@ To drain specific queues with dedicated workers, pass `-Q`:
 - Local Redis has no password/TLS and local Compose uses synthetic placeholder credentials; production requires `rediss://`, secret-manager credentials, and private networking.
 - Documents use the local folder adapter rooted at `OBJECT_STORAGE_ROOT`; external S3-compatible object storage is reserved via `OBJECT_STORAGE_ENDPOINT` and is not verified, and no `files` Compose service is defined yet.
 - The Beat schedule has `deadline-reminders` and `discovery-refresh`, but live worker/Beat execution against Redis/PostgreSQL has not been run. Playwright/browser binaries are not baked into the worker image.
-- CI workflow exists (`.github/workflows/ci.yml`) and is green on latest code commit `6469602` (run `52671689275`); local checks cover SQLite/in-process behavior only.
+- CI workflow exists (`.github/workflows/ci.yml`) and was green on prior code commit `6469602` (run `52671689275`); later fix commits `e2a83c1..57d93be` are locally verified but not CI-confirmed here. Local worker tests: **44 passed**; in-process registration validated 3 tasks, 7 queue routes, and Beat jobs `deadline-reminders` + `discovery-refresh`. Local checks cover SQLite/in-process behavior only.
 
 ## 10. References
 

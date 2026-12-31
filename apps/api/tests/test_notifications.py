@@ -158,8 +158,12 @@ def test_read_state_and_mark_all(tmp_path: Path) -> None:
     service = NotificationService(session)
     service.mark_read(user_id=user_id, notification_id=n1.id)
     session.commit()
-    items, _ = service.list(user_id=user_id, unread_only=True)
+    items, total = service.list(user_id=user_id, unread_only=True)
     assert len(items) == 1  # only n2 unread
+    assert total == 1
+    all_items, all_total = service.list(user_id=user_id)
+    assert len(all_items) == 2
+    assert all_total == 2
     marked = service.mark_all_read(user_id=user_id)
     assert marked == 1
     engine.dispose()
@@ -244,6 +248,45 @@ def test_supported_kinds_align_with_categories(tmp_path: Path) -> None:
         assert exc.code == "invalid_notification_kind"
     finally:
         session.close()
+
+
+def test_api_unread_only_total_matches_filtered_count(tmp_path: Path) -> None:
+    factory, engine = _factory(tmp_path / "unread.db")
+    session = factory()
+    user_id = _user(session, "unread@example.com")
+    service = NotificationService(session)
+    n1 = service.create(user_id=user_id, kind="new_match", ref={}, dedupe_key="u1")
+    n2 = service.create(user_id=user_id, kind="new_match", ref={}, dedupe_key="u2")
+    assert n1 is not None and n2 is not None
+    service.mark_read(user_id=user_id, notification_id=n1.id)
+    session.commit()
+    engine.dispose()
+
+    app = _api(tmp_path, user_id, factory)
+    with TestClient(app) as client:
+        unread = client.get("/notifications?unread_only=true")
+        assert unread.status_code == 200
+        assert unread.json()["total"] == 1
+        assert unread.json()["unread"] == 1
+        assert len(unread.json()["items"]) == 1
+        everything = client.get("/notifications")
+        assert everything.status_code == 200
+        assert everything.json()["total"] == 2
+
+
+def test_v1_router_mounts_canonical_notification_and_dashboard_paths() -> None:
+    from scholar.api.v1.router import router as v1_router
+
+    app = FastAPI()
+    app.include_router(v1_router, prefix="/api/v1")
+    paths = set(app.openapi()["paths"])
+    assert "/api/v1/notifications" in paths
+    assert "/api/v1/notifications/preferences" in paths
+    assert "/api/v1/notifications/read-all" in paths
+    assert "/api/v1/dashboard/overview" in paths
+    assert "/api/v1/dashboard/matches" in paths
+    assert "/api/v1/notifications/notifications" not in paths
+    assert "/api/v1/dashboard/dashboard/overview" not in paths
 
 
 def test_mark_read_persists_and_requires_csrf(tmp_path: Path) -> None:

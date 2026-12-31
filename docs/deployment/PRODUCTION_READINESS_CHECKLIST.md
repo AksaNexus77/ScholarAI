@@ -42,12 +42,12 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [x] `.github/workflows/ci.yml` (SHA-256-safe `actions/checkout@v7`; ruff,
   mypy, `lint-imports`; full pytest; worker/extension tests; frontend
   typecheck/lint/Vitest/build; compose config + backend image build).
-- [x] CI workflow verified green on the latest post-audit code commit
-  `6469602` (push run `52671689275`, all jobs); `acf1072`, `6c58786`,
-  `cdc026c`, and `b19dd97` also passed. `1ac37ee` failed mypy and was fixed in
-  `acf1072`. Previously documented green state: `dfb66a0`, runs `52257692977`
-  / `52257700677`; earlier runs `52257212574` / `52257219025` covered `7581e95`.
-  Docs-only follow-up commits do not change the verified code state.
+- [x] CI workflow verified green on prior post-audit code commit `6469602`
+  (push run `52671689275`, all jobs); `acf1072`, `6c58786`, `cdc026c`, and
+  `b19dd97` also passed. `1ac37ee` failed mypy and was fixed in `acf1072`.
+  Previously documented green state: `dfb66a0`, runs `52257692977` /
+  `52257700677`; earlier runs `52257212574` / `52257219025` covered `7581e95`.
+- [ ] CI run for post-`6469602` fix commits `e2a83c1..57d93be` confirmed. [N/T]
 - [ ] Branch protection / required reviewers configured. [N/T] (never bypass)
 
 ## Security
@@ -65,18 +65,22 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 
 ## Frontend / extension
 - [x] Next.js frontend typecheck, lint, Vitest (28 tests) and production build
-  verified locally (20 static routes).
+  verified locally (20 static pages). `npm run format:check` still flags 62
+  pre-existing files (CRLF/style drift).
 - [ ] Next.js production deployment smoke-tested. [N/T]
 - [x] Chrome extension manifest/security invariants tested.
 
 ## Final acceptance
 - [x] PR #44 and PR #45 merged/closed (2026-12-28); audit fixes are committed
-  on `develop` (`6469602` plus docs follow-up). `main` was not modified by the
-  audit and remains at `87f0a41`; `develop` is 7 commits ahead.
-- [x] Local full suite green: **258 passed** SQLite/in-process tests
-  (`pytest -q`); frontend typecheck/lint/28 Vitest tests/build pass.
-- [x] Latest post-audit code CI run confirmed green (`6469602`, run
-  `52671689275`); docs-only follow-up does not alter the verified code state.
+  on `develop` through `57d93be` plus this docs update. `main` was not modified
+  by the audit and remains at `87f0a41`; `develop` is 14 commits ahead.
+- [x] Local full suite green: **263 passed** SQLite/in-process tests
+  (`pytest -q`), **44 worker tests**, and **8 migration/schema tests**; frontend
+  typecheck/lint/28 Vitest tests/build pass. Changed backend files pass
+  `ruff format --check`; repo-wide check flags 16 pre-existing untouched files.
+- [x] Prior post-audit code CI run confirmed green (`6469602`, run
+  `52671689275`); later fixes `e2a83c1..57d93be` are locally verified, CI not
+  confirmed here.
 - [ ] Production deployment performed and smoke-tested. [N/T]
 - [ ] Restore drill and rollback rehearsed. [N/T]
 

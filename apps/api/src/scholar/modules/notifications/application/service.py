@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from scholar.core.errors import ProblemException
@@ -130,15 +130,20 @@ class NotificationService:
         offset: int = 0,
     ) -> tuple[list[Notification], int]:
         """List a user's notifications with a total count."""
-        stmt = select(Notification).where(Notification.user_id == user_id)
+        filters = [Notification.user_id == user_id]
         if unread_only:
-            stmt = stmt.where(Notification.read_at.is_(None))
-        total = len(
-            list(self._session.scalars(select(Notification).where(Notification.user_id == user_id)))
+            filters.append(Notification.read_at.is_(None))
+        total = int(
+            self._session.scalar(select(func.count()).select_from(Notification).where(*filters))
+            or 0
         )
         items = list(
             self._session.scalars(
-                stmt.order_by(Notification.created_at.desc()).offset(offset).limit(limit)
+                select(Notification)
+                .where(*filters)
+                .order_by(Notification.created_at.desc())
+                .offset(offset)
+                .limit(limit)
             )
         )
         return items, total

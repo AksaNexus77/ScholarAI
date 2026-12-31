@@ -357,6 +357,59 @@ def test_approval_submission_and_voiding_are_audited(tmp_path: Path) -> None:
     session.close()
 
 
+def test_expired_approval_can_be_replaced_and_is_audited(tmp_path: Path) -> None:
+    factory, application_id, version_id, user = _setup(tmp_path)
+    app = _api(tmp_path, user, factory)
+    with TestClient(app) as client:
+        first = client.post(f"/applications/{application_id}/versions/{version_id}/approve")
+        assert first.status_code == 200
+        first_id = first.json()["approval_id"]
+
+    session = factory()
+    old = session.get(ApplicationApproval, uuid.UUID(first_id))
+    assert old is not None
+    old.created_at = datetime.now(UTC) - timedelta(hours=25)
+    old.expires_at = datetime.now(UTC) - timedelta(hours=1)
+    session.commit()
+    session.close()
+
+    with TestClient(app) as client:
+        second = client.post(f"/applications/{application_id}/versions/{version_id}/approve")
+        assert second.status_code == 200
+        second_body = second.json()
+        assert second_body["approval_id"] != first_id
+        submitted_old = client.post(
+            f"/applications/{application_id}/submit",
+            json={"version_id": str(version_id), "approval_id": first_id},
+        )
+        assert submitted_old.status_code == 409
+        assert submitted_old.json()["code"] == "approval_voided"
+        submitted = client.post(
+            f"/applications/{application_id}/submit",
+            json={
+                "version_id": str(version_id),
+                "approval_id": second_body["approval_id"],
+            },
+        )
+        assert submitted.status_code == 200
+
+    session = factory()
+    old = session.get(ApplicationApproval, uuid.UUID(first_id))
+    assert old is not None
+    assert old.voided_at is not None
+    assert old.void_reason == "expired"
+    void_logs = [
+        log
+        for log in session.scalars(
+            select(AuditLog).where(AuditLog.action == "application.approval_voided")
+        )
+        if log.metadata_.get("approval_id") == first_id
+    ]
+    assert len(void_logs) == 1
+    assert void_logs[0].metadata_["reason_code"] == "expired"
+    session.close()
+
+
 def test_new_version_voids_live_approval_and_blocks_submit(tmp_path: Path) -> None:
     factory, application_id, version_id, user = _setup(tmp_path)
     app = _api(tmp_path, user, factory)
