@@ -6,18 +6,20 @@ runtime limitations (external infrastructure unavailable).
 
 ## Verified in this environment
 
-- Full backend/worker test suite: **263 passed, 0 failed** (`pytest`, SQLite/in-process ASGI, 2026-12-30 audit); worker suite **44 passed**.
+- Full backend/worker test suite: **267 passed, 0 failed**, 4 non-failing warnings (Starlette TestClient deprecation and duplicate Celery test-task names; `pytest`, SQLite/in-process ASGI, 2026-12-31 follow-up audit); worker suite **44 passed**.
 - `ruff check apps/api/src workers tests`: **clean**; all changed backend files pass `ruff format --check` (repo-wide check still flags 16 pre-existing untouched files).
 - `mypy`: **no issues** (168 source files).
 - `importlinter`: **1 contract kept, 0 broken**; `pip check`: no broken requirements.
 - Worker registration/routing/Beat validated in-process (3 tasks, 7 routes, 2 Beat jobs).
-- Frontend (`apps/web/`): typecheck, lint, **28 Vitest tests**, production build (20 static pages); `npm run format:check` still flags 62 pre-existing files. GitHub Actions CI was green on prior code commit `6469602` (run `52671689275`); later fix commits are locally verified but not CI-confirmed here.
+- Frontend (`apps/web/`): typecheck, lint, **28 Vitest tests**, production build (20 static pages); `npm run format:check` still flags 62 pre-existing files. GitHub Actions CI is green through pushed `develop` HEAD `896e787`: run `52996922535` on `cc0d691` and run `52997345414` on `896e787` both succeeded for all five jobs (`backend`, `workers`, `frontend`, `extension`, `docker-build`); edits after `896e787` are not yet CI-confirmed.
 - Model-specific suites for discovery, verification, eligibility, matching, AI
   orchestration, application preparation, approval/submission, notifications,
   dashboard, and the Chrome extension manifest/security invariants all pass,
   including regressions for canonical v1 routes, filtered notification totals,
   complete dashboard match fields, expired approval rotation/audit, deadline
-  timezone handling, workflow-list limits, and discovery list limits.
+  timezone handling, workflow-list limits, discovery list limits, AI
+  non-terminal rerun skipping of succeeded tasks, notification admin
+  contract/authorization, and dedupe precedence over preference gating.
 
 ## Security invariants enforced and tested
 

@@ -61,7 +61,7 @@ scholarai/
 ?   ??? adr/                             # README + 0001 synchronous SQLAlchemy session strategy (Proposed)
 ?   ??? architecture/                    # 01-12 baseline
 ?   ??? development/                     # standards, structure, backend/frontend/worker setup guides
-??? .github/                             # placeholder ISSUE_TEMPLATE/ and workflows/ (.gitkeep)
+??? .github/                             # workflows/ci.yml + ISSUE_TEMPLATE/ placeholder
 ```
 
 `infrastructure/compose/`, `infrastructure/proxy/`, `infrastructure/deployment/`, and `infrastructure/monitoring/` remain empty placeholders. `.gitkeep` is removed wherever real files landed.
@@ -70,7 +70,7 @@ scholarai/
 
 | Path | Purpose |
 |---|---|
-| `.github/workflows/` | Future GitHub Actions CI/CD workflows (lint, types, tests, boundaries, contracts, security, builds). Empty placeholder; no workflow exists yet. |
+| `.github/workflows/` | GitHub Actions CI in `ci.yml` (ruff, mypy, import-linter, pytest, worker/extension tests, frontend typecheck/lint/Vitest/build, Compose config, backend image build); see [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) for verified CI runs. |
 | `.github/ISSUE_TEMPLATE/` | Issue templates for GitHub workflow. Empty placeholder; templates are added with workflow tooling. |
 | `.env.example` | Committed reference for documented environment variable names, comments, and safe local-development examples only. Never holds real secrets. |
 | `.gitignore` | Keeps local env files, secrets, caches, build output, and test artifacts out of Git while preserving `.env.example`. |
@@ -237,7 +237,7 @@ Backend, frontend, worker, and infrastructure static tests exist; integration, s
 | `docs/design/` | Future UI/UX flows, wireframes, accessibility notes, and fake-portal specification. |
 
 - `scripts/`: future automation only (`seed`, `generate_contracts`, `backup`, `restore` per [09 §1](../architecture/09-project-structure.md)); no committed scratch files or secrets.
-- `.github/workflows/`: future CI/CD workflows; `.github/ISSUE_TEMPLATE/`: future issue templates. No workflow, issue template, PR template, or CODEOWNERS file exists yet; workflow/PR rules remain in [DEVELOPMENT_STANDARDS.md §13–§15](DEVELOPMENT_STANDARDS.md).
+- `.github/workflows/`: GitHub Actions CI workflow (`ci.yml`); `.github/ISSUE_TEMPLATE/`: future issue templates. No issue template, PR template, or CODEOWNERS file exists yet; workflow/PR rules remain in [DEVELOPMENT_STANDARDS.md §13–§15](DEVELOPMENT_STANDARDS.md).
 
 ### 2.9 Placeholder policy
 

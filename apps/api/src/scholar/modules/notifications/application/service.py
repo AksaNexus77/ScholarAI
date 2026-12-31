@@ -83,8 +83,6 @@ class NotificationService:
             raise ProblemException(
                 422, "invalid_notification_kind", "Unsupported notification kind."
             )
-        if not self._wants_in_app(user_id, kind):
-            return None, False
         existing = self._session.scalar(
             select(Notification).where(
                 Notification.user_id == user_id,
@@ -93,6 +91,8 @@ class NotificationService:
         )
         if existing is not None:
             return existing, False
+        if not self._wants_in_app(user_id, kind):
+            return None, False
         notification = Notification(
             user_id=user_id,
             kind=kind,

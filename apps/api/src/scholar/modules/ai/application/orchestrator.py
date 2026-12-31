@@ -258,6 +258,9 @@ class OrchestrationService:
         provider_name = self._provider.name
 
         for task in tasks:
+            if task.status == "succeeded":
+                step_results.append({"task_id": str(task.id), "agent": task.agent, "ok": True})
+                continue
             spec = self._spec_for(task.agent)
             if spec is None:
                 task.status = "failed"

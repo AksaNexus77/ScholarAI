@@ -42,12 +42,17 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [x] `.github/workflows/ci.yml` (SHA-256-safe `actions/checkout@v7`; ruff,
   mypy, `lint-imports`; full pytest; worker/extension tests; frontend
   typecheck/lint/Vitest/build; compose config + backend image build).
-- [x] CI workflow verified green on prior post-audit code commit `6469602`
-  (push run `52671689275`, all jobs); `acf1072`, `6c58786`, `cdc026c`, and
-  `b19dd97` also passed. `1ac37ee` failed mypy and was fixed in `acf1072`.
-  Previously documented green state: `dfb66a0`, runs `52257692977` /
-  `52257700677`; earlier runs `52257212574` / `52257219025` covered `7581e95`.
-- [ ] CI run for post-`6469602` fix commits `e2a83c1..57d93be` confirmed. [N/T]
+- [x] CI workflow verified green through pushed `develop` HEAD `896e787`:
+  fixes `e2a83c1..57d93be` and docs `ee1e48f` passed runs `52990332068` /
+  `52991606678`; final fixes `5943620`, `0ca4cf9` plus docs `cc0d691` passed
+  run `52996922535`; docs `896e787` passed run `52997345414`. The latest runs
+  succeeded for all five jobs (`backend`, `workers`, `frontend`, `extension`,
+  `docker-build`); edits after `896e787` are not yet CI-confirmed.
+- [x] Prior post-audit CI runs were also green: `6469602` (run `52671689275`),
+  `acf1072`, `6c58786`, `cdc026c`, and `b19dd97`; `1ac37ee` failed mypy and was
+  fixed in `acf1072`. Previously documented green state: `dfb66a0`, runs
+  `52257692977` / `52257700677`; earlier runs `52257212574` / `52257219025`
+  covered `7581e95`.
 - [ ] Branch protection / required reviewers configured. [N/T] (never bypass)
 
 ## Security
@@ -71,16 +76,23 @@ Status legend: [x] implemented/verified (static or automated), [ ] not done,
 - [x] Chrome extension manifest/security invariants tested.
 
 ## Final acceptance
-- [x] PR #44 and PR #45 merged/closed (2026-12-28); audit fixes are committed
-  on `develop` through `57d93be` plus this docs update. `main` was not modified
-  by the audit and remains at `87f0a41`; `develop` is 14 commits ahead.
-- [x] Local full suite green: **263 passed** SQLite/in-process tests
-  (`pytest -q`), **44 worker tests**, and **8 migration/schema tests**; frontend
-  typecheck/lint/28 Vitest tests/build pass. Changed backend files pass
-  `ruff format --check`; repo-wide check flags 16 pre-existing untouched files.
-- [x] Prior post-audit code CI run confirmed green (`6469602`, run
-  `52671689275`); later fixes `e2a83c1..57d93be` are locally verified, CI not
-  confirmed here.
+- [x] PR #44 and PR #45 merged/closed (2026-12-28); existing PR #46/#47 merge
+  commits are on remote `origin/main` (`36a7f9b`, `ebc59e7`). Audit work is
+  committed on `develop` through pushed HEAD `896e787`; local `main` was not
+  modified by the audit. Branch snapshot at audit (before this docs commit):
+  local `main` is `87f0a41` (0 ahead/16 behind `origin/main`), remote
+  `origin/main` is `ebc59e7`, and `develop`/`origin/develop` are identical at
+  `896e787` (18 commits ahead of local `main`; 4 ahead/2 behind `origin/main`,
+  merge base `ee1e48f`).
+- [x] Local full suite green: **267 passed, 0 failed**, 4 non-failing warnings
+  (SQLite/in-process tests; `pytest -q`), **44 worker tests**, and
+  **8 migration/schema tests**; frontend typecheck/lint/28 Vitest tests/build
+  pass. Changed backend files pass `ruff format --check`; repo-wide check flags
+  16 pre-existing untouched files.
+- [x] CI confirmed green through `896e787` (`cc0d691` run `52996922535` and
+  `896e787` run `52997345414`, all five jobs); edits after `896e787` are not
+  yet CI-confirmed. Prior post-audit run `6469602` (`52671689275`) was also
+  green.
 - [ ] Production deployment performed and smoke-tested. [N/T]
 - [ ] Restore drill and rollback rehearsed. [N/T]
 
