@@ -15,7 +15,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from scholar.core.db import get_db_session
-from scholar.modules.identity.public import CurrentUser, get_current_user, require_csrf
+from scholar.modules.identity.public import (
+    ADMIN_DEP,
+    CurrentUser,
+    get_current_user,
+    require_csrf,
+)
 from scholar.modules.notifications.api.schemas import (
     CreateNotificationRequest,
     NotificationListResponse,
@@ -44,17 +49,6 @@ def _response(notification: Notification) -> NotificationResponse:
         read_at=notification.read_at,
         created_at=notification.created_at,
     )
-
-
-def _require_admin(user: CurrentUser) -> CurrentUser:
-    if "admin" not in user.roles:
-        from scholar.core.errors import ProblemException
-
-        raise ProblemException(403, "forbidden_role", "An admin session is required.")
-    return user
-
-
-AdminDep = Annotated[CurrentUser, Depends(get_current_user), Depends(_require_admin)]
 
 
 @router.get("/notifications", response_model=NotificationListResponse)
@@ -164,7 +158,7 @@ async def update_preferences(
 async def create_notification(
     payload: CreateNotificationRequest,
     session: DB_SESSION_DEP,
-    user: AdminDep,
+    _admin: ADMIN_DEP,
     _csrf: CSRF_DEP,
 ) -> NotificationResponse:
     """Create a deduplicated notification for a user (admin/worker entry)."""
