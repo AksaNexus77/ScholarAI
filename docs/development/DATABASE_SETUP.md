@@ -144,8 +144,9 @@ connect to production or development PostgreSQL.
   and SQLite metadata tests pass locally. Live PostgreSQL verification (RLS,
   roles/permissions, JSONB) remains NOT VERIFIED.
 - Module repositories, services, API routes, workers, and frontend features are
-  implemented and covered by local SQLite/in-process tests (full suite 263
+  implemented and covered by local SQLite/in-process tests (full suite 267
   passed; 8 migration/schema tests passed); they are not PostgreSQL-runtime
-  verified here.
+  verified here. The final follow-up fixes changed backend code/tests only and
+  required no migration or schema changes (head remains `0015`).
 - Exact extension-token lifetime and production role naming remain open
   deployment decisions.
