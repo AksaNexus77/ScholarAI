@@ -152,6 +152,61 @@ def test_workflow_is_idempotent(tmp_path: Path) -> None:
     engine.dispose()
 
 
+def test_nonterminal_rerun_skips_succeeded_tasks(tmp_path: Path) -> None:
+    factory, engine = _factory(tmp_path / "resume.db")
+    session = factory()
+    user_id = _user(session, "ai-resume@example.com")
+    session.commit()
+    session.close()
+    engine.dispose()
+
+    class _CountingProvider:
+        name = "counting"
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def complete(self, *, prompt: str, schema: dict[str, Any]) -> ProviderResult:
+            self.calls += 1
+            return ProviderResult(
+                output={"summary": "ok", "items": [], "confidence": 0.5},
+                tokens=5,
+                cost=Decimal("0.01"),
+            )
+
+    provider = _CountingProvider()
+    service = OrchestrationService(session, provider=provider)
+    workflow = service.start_workflow(
+        user_id=user_id, kind="deadline_check", idempotency_key="resume-1", steps=_steps()
+    )
+    first = service.run(workflow.id)
+    assert first.status == "succeeded"
+    assert first.tokens == 10
+    assert provider.calls == 2
+    tasks = list(
+        session.scalars(
+            select(AgentTask)
+            .where(AgentTask.workflow_id == workflow.id)
+            .order_by(AgentTask.step_index)
+        )
+    )
+    attempts = [task.attempts for task in tasks]
+    log_count = len(list(session.scalars(select(AgentLog.id))))
+
+    workflow.status = "running"
+    session.flush()
+    resumed = service.run(workflow.id)
+    assert resumed.status == "succeeded"
+    assert provider.calls == 2
+    assert resumed.tokens == 10
+    assert workflow.tokens == 10
+    assert [task.attempts for task in tasks] == attempts
+    assert len(list(session.scalars(select(AgentLog.id)))) == log_count
+    assert all(task.status == "succeeded" for task in tasks)
+    session.close()
+    engine.dispose()
+
+
 def test_injection_context_rejected(tmp_path: Path) -> None:
     factory, engine = _factory(tmp_path / "a3.db")
     session = factory()
