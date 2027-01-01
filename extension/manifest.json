@@ -5,8 +5,7 @@
   "description": "Assists students with authorized scholarship forms. Never submits automatically and never collects passwords.",
   "permissions": [
     "storage",
-    "activeTab",
-    "scripting"
+    "alarms"
   ],
   "host_permissions": [
     "https://api.scholarai.example/*"
@@ -24,10 +23,13 @@
       "matches": [
         "https://*.scholarai.example/*"
       ],
-      "js": ["content.js"],
+      "js": ["shared/guards.js", "content.js"],
       "run_at": "document_idle",
       "all_frames": false
     }
   ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
   "minimum_chrome_version": "116"
 }
