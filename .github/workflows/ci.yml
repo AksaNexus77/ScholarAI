@@ -18,6 +18,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
       - name: Install
         run: |
           python -m pip install --upgrade pip
@@ -55,10 +58,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
       - run: |
           python -m pip install --upgrade pip
           pip install pytest==9.2.0
-      - name: Extension manifest/security invariants
+      - name: Extension manifest/security and behavior tests
         run: python -m pytest tests/extension -q
 
   frontend:
