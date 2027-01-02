@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from scholar.core.config import Settings
+from scholar.core.errors import ProblemException
 from scholar.main import create_app
 
 BASE_URL = "http://localhost:8000"
@@ -30,6 +31,15 @@ def _app_with_test_routes(settings: Settings) -> FastAPI:
     @app.get("/api/v1/test/conflict")
     async def test_conflict() -> dict[str, str]:
         raise HTTPException(status_code=409, detail="Application version changed.")
+
+    @app.get("/api/v1/test/rate-limited")
+    async def test_rate_limited() -> dict[str, str]:
+        raise ProblemException(
+            429,
+            "rate_limited",
+            "Too many requests.",
+            headers={"Retry-After": "60"},
+        )
 
     return app
 
@@ -101,6 +111,15 @@ def test_http_exception_detail_is_preserved_in_problem_json(settings: Settings) 
     assert body["code"] == "conflict"
     assert body["title"] == "Conflict"
     assert body["detail"] == "Application version changed."
+
+
+def test_problem_exception_headers_are_forwarded(settings: Settings) -> None:
+    app = _app_with_test_routes(settings)
+    with _test_client(app) as client:
+        response = client.get("/api/v1/test/rate-limited")
+    assert response.status_code == 429
+    assert response.json()["code"] == "rate_limited"
+    assert response.headers["retry-after"] == "60"
 
 
 def test_unexpected_error_returns_safe_500_with_request_id(settings: Settings) -> None:

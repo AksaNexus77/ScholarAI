@@ -259,6 +259,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             title=_title_for_status(exc.status),
             detail=exc.detail,
             errors=exc.errors,
+            headers=exc.headers,
         )
 
     # Correlation runs outermost so even rejected hosts and errors carry an ID.
@@ -268,7 +269,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Request-Id"],
-        expose_headers=["X-Request-Id"],
+        expose_headers=["X-Request-Id", "Retry-After"],
         max_age=600,
     )
     app.add_middleware(
